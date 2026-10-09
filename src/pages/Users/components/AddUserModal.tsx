@@ -1,6 +1,7 @@
 import React, {useEffect} from "react";
 import {Button, IconButton, Input, Loader, Modal} from "../../../components";
 import {IconCheck, IconMinus, IconPlus, IconX} from "@tabler/icons-react";
+import {useI18n} from "../../../i18n/useI18n.ts";
 import {createUser} from "../../../api/authelia/users.ts";
 
 interface AddUserModalProps {
@@ -10,6 +11,7 @@ interface AddUserModalProps {
 }
 
 export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, updateUserList}) => {
+    const {t} = useI18n();
     const [username, setUsername] = React.useState('');
     const [password, setPassword] = React.useState('');
     const [email, setEmail] = React.useState('');
@@ -26,6 +28,9 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
     };
 
     const handleSave = () => {
+        if (password.length < 8) {
+            return;
+        }
         setIsSaving(true);
         createUser({
             username,
@@ -59,13 +64,13 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
         <Modal isOpen={isOpen} onClose={onClose}>
             <div className={'w-80'}>
                 <div className={'flex flex-col gap-4'}>
-                    <h2 className={'text-2xl font-semibold'}>Ajouter un utilisateur</h2>
-                    <Input label="Nom d'utilisateur" value={username} onChange={(e) => setUsername(e.target.value)} />
-                    <Input label="Mot de passe" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                    <Input label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-                    <Input label="Nom affiché" value={displayname} onChange={(e) => setDisplayname(e.target.value)} />
+                    <h2 className={'text-2xl font-semibold'}>{t('users.addTitle')}</h2>
+                    <Input label={t('common.username')} value={username} onChange={(e) => setUsername(e.target.value)} />
+                    <Input label={t('users.password')} type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <Input label={t('common.email')} value={email} onChange={(e) => setEmail(e.target.value)} />
+                    <Input label={t('common.displayName')} value={displayname} onChange={(e) => setDisplayname(e.target.value)} />
                     <div>
-                        <p className={'text-sm text-gray-600'}>Groupes</p>
+                        <p className={'text-sm text-gray-600'}>{t('common.groups')}</p>
                         <div className={'flex gap-2 items-end flex-wrap'}>
                             {groups.map((group, index) => (
                                 <div key={index} className={'flex items-center gap-2 mt-2'}>
@@ -83,7 +88,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
                                     <Input
                                         value={newGroup}
                                         onChange={(e) => setNewGroup(e.target.value)}
-                                        placeholder="Nom du groupe"
+                                        placeholder={t('common.groupName')}
                                         className={'mt-2'}
                                     />
                                     <div className={'flex gap-2 mt-2'}>
@@ -109,13 +114,13 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
                         onClick={handleClose}
                         variant={'secondary'}
                     >
-                        Annuler
+                        {t('common.cancel')}
                     </Button>
                     <Button
                         onClick={handleSave}
-                        disabled={isSaving}
+                        disabled={isSaving || password.length < 8}
                     >
-                        {isSaving ? <Loader size={20} /> : "Enregistrer"}
+                        {isSaving ? <Loader size={20} /> : t('common.save')}
                     </Button>
                 </div>
             </div>

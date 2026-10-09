@@ -13,6 +13,7 @@ import {
 } from "@tabler/icons-react";
 import Toggle from "../../components/Toggle/Toggle.tsx";
 import {ParamElem} from "./components/ParamElem.tsx";
+import {useI18n} from "../../i18n/useI18n.ts";
 
 const ATTESTATION_OPTIONS = ["none", "indirect", "direct"];
 const ATTACHMENT_OPTIONS = ["", "platform", "cross-platform"];
@@ -20,6 +21,7 @@ const DISCOVERABILITY_OPTIONS = ["required", "preferred", "discouraged"];
 const USER_VERIFICATION_OPTIONS = ["required", "preferred", "discouraged"];
 
 const Passkeys = () => {
+    const {t} = useI18n();
 
     const [webauthnConfig, setWebauthnConfig] = useState<WebAuthnConfig | null>(null);
     const [updating, setUpdating] = useState(false);
@@ -76,15 +78,15 @@ const Passkeys = () => {
         <div className={'flex flex-col gap-4'}>
             <div className={'flex flex-col gap-2 justify-center items-start'}>
                 <h1 className={'text-4xl font-semibold'}>Passkeys</h1>
-                <p className={'text-gray-500'}>Gérez la configuration des passkeys ici.</p>
+                <p className={'text-gray-500'}>{t('passkeys.subtitle')}</p>
             </div>
             <div className={'flex flex-col gap-2'}>
                 {webauthnConfig &&
                     <div className={'flex flex-col gap-2 p-4 border border-gray-200 rounded-xl shadow-md'}>
                         <div className={'flex items-start justify-between gap-2'}>
                             <div>
-                                <h2 className={'text-lg font-semibold'}>Configuration WebAuthn</h2>
-                                <p className={'text-gray-500'}>Paramètres de configuration pour WebAuthn.</p>
+                                <h2 className={'text-lg font-semibold'}>{t('passkeys.webauthnTitle')}</h2>
+                                <p className={'text-gray-500'}>{t('passkeys.webauthnSubtitle')}</p>
                             </div>
                             <Toggle isOn={(webauthnConfig.disable !== undefined && !webauthnConfig.disable)} onToggle={() => handleToggleWebAuthn()} />
                         </div>
@@ -93,43 +95,43 @@ const Passkeys = () => {
                             <>
                                 <section className={'flex flex-col gap-2 py-4'}>
                                     <div className={('w-fit')}>
-                                        <h3 className={'text-md font-semibold text-lg'}>Général</h3>
+                                        <h3 className={'text-md font-semibold text-lg'}>{t('passkeys.general')}</h3>
                                         <div className={'block h-px bg-gray-200 w-1/2'} />
                                     </div>
                                     <ParamElem
                                         icon={<IconKey size={20}/>}
-                                        title={"Connexion par passkey"}
+                                        title={t('passkeys.login')}
                                         input={
                                             <Toggle
                                                 isOn={webauthnConfig.enable_passkey_login}
                                                 onToggle={() => setWebauthnConfig({...webauthnConfig, enable_passkey_login: !webauthnConfig.enable_passkey_login})}
                                             />
                                         }
-                                        description={"Permet aux utilisateurs de se connecter en utilisant des passkeys."}
+                                        description={t('passkeys.loginDesc')}
                                     />
                                     <ParamElem
                                         icon={<IconLabel size={20}/>}
-                                        title={"Nom"}
+                                        title={t('passkeys.name')}
                                         input={<Input
                                             value={webauthnConfig.display_name}
-                                            placeholder={'Ex: Authelia'}
+                                            placeholder={t('passkeys.namePlaceholder')}
                                             onChange={(e) => setWebauthnConfig({...webauthnConfig, display_name: e.target.value})}
                                         />}
-                                        description={"Le nom affiché pour la configuration WebAuthn."}
+                                        description={t('passkeys.nameDesc')}
                                     />
                                     <ParamElem
                                         icon={<IconClock size={20}/>}
-                                        title={"Timeout"}
+                                        title={t('passkeys.timeout')}
                                         input={<Input
                                             value={webauthnConfig.timeout}
                                             onChange={(e) => setWebauthnConfig({...webauthnConfig, timeout: e.target.value})}
-                                            placeholder={'Ex: 60 seconds'}
+                                            placeholder={t('passkeys.timeoutPlaceholder')}
                                         />}
-                                        description={"Le délai d'attente pour la configuration WebAuthn."}
+                                        description={t('passkeys.timeoutDesc')}
                                     />
                                     <ParamElem
                                         icon={<IconCertificate size={20}/>}
-                                        title={"Attestation"}
+                                        title={t('passkeys.attestation')}
                                         input={
                                             <select
                                                 value={webauthnConfig.attestation_conveyance_preference}
@@ -143,17 +145,17 @@ const Passkeys = () => {
                                                 ))}
                                             </select>
                                         }
-                                        description={"Détermine quelles informations sur l’authentificateur sont demandées lors de l’enregistrement d’une clé WebAuthn"}
+                                        description={t('passkeys.attestationDesc')}
                                     />
                                 </section>
                                 <section className={'flex flex-col gap-2 py-4'}>
                                     <div className={'w-fit'}>
-                                        <h3 className={'text-md font-semibold text-lg'}>Critères de sélection</h3>
+                                        <h3 className={'text-md font-semibold text-lg'}>{t('passkeys.criteria')}</h3>
                                         <div className={'block h-px bg-gray-200 w-1/2'} />
                                     </div>
                                     <ParamElem
                                         icon={<IconDevices size={20}/>}
-                                        title={"Attachment"}
+                                        title={t('passkeys.attachment')}
                                         input={
                                             <select
                                                 value={webauthnConfig.selection_criteria?.attachment}
@@ -161,15 +163,15 @@ const Passkeys = () => {
                                                 className={'border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring focus:ring-purple-800'}
                                             >
                                                 {ATTACHMENT_OPTIONS.map((option) => (
-                                                    <option key={option} value={option}>{option || "Aucun"}</option>
+                                                    <option key={option} value={option}>{option || t('common.none')}</option>
                                                 ))}
                                             </select>
                                         }
-                                        description={"Détermine si l’authentificateur doit être intégré à l’appareil ou peut être externe."}
+                                        description={t('passkeys.attachmentDesc')}
                                     />
                                     <ParamElem
                                         icon={<IconUser size={20}/>}
-                                        title={"Discoverability"}
+                                        title={t('passkeys.discoverability')}
                                         input={
                                             <select
                                                 value={webauthnConfig.selection_criteria?.discoverability}
@@ -179,15 +181,15 @@ const Passkeys = () => {
                                             >
                                                 <option value={""} disabled>default: preferred</option>
                                                 {DISCOVERABILITY_OPTIONS.map((option) => (
-                                                    <option key={option} value={option}>{option || "Aucun"}</option>
+                                                    <option key={option} value={option}>{option || t('common.none')}</option>
                                                 ))}
                                             </select>
                                         }
-                                        description={"Détermine si la clé peut être utilisée sans sélectionner ou saisir un compte au préalable."}
+                                        description={t('passkeys.discoverabilityDesc')}
                                     />
                                     <ParamElem
                                         icon={<IconUser size={20}/>}
-                                        title={"Vérification de l’utilisateur"}
+                                        title={t('passkeys.userVerification')}
                                         input={
                                             <select
                                                 value={webauthnConfig.selection_criteria?.user_verification}
@@ -197,16 +199,16 @@ const Passkeys = () => {
                                             >
                                                 <option value={""} disabled>default: preferred</option>
                                                 {USER_VERIFICATION_OPTIONS.map((option) => (
-                                                    <option key={option} value={option}>{option || "Aucun"}</option>
+                                                    <option key={option} value={option}>{option || t('common.none')}</option>
                                                 ))}
                                             </select>
                                         }
-                                        description={"Détermine si une vérification supplémentaire de l’utilisateur est requise lors de l’authentification."}
+                                        description={t('passkeys.userVerificationDesc')}
                                     />
                                 </section>
                                 <div className={'w-fit'}>
                                     <Button startSlot={<IconDeviceFloppy size={20}/>} onClick={handleSaveWebAuthnConfig} disabled={updating}>
-                                        {updating ? "Enregistrement..." : "Enregistrer"}
+                                        {updating ? t('common.saving') : t('common.save')}
                                     </Button>
                                 </div>
                             </>

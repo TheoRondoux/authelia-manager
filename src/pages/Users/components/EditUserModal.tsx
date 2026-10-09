@@ -2,6 +2,7 @@ import React, {useEffect} from "react";
 import type {AutheliaUser} from "../../../api/types.ts";
 import {Button, IconButton, Input, Loader, Modal} from "../../../components";
 import {IconCheck, IconMinus, IconPlus, IconX} from "@tabler/icons-react";
+import {useI18n} from "../../../i18n/useI18n.ts";
 import {updateUser} from "../../../api/authelia/users.ts";
 
 interface EditUserModalProps {
@@ -12,6 +13,7 @@ interface EditUserModalProps {
 }
 
 export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, user, updateUserList}) => {
+    const {t} = useI18n();
     const [username, setUsername] = React.useState('');
     const [email, setEmail] = React.useState('');
     const [displayname, setDisplayname] = React.useState('');
@@ -62,12 +64,12 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
         <Modal isOpen={isOpen} onClose={onClose}>
             <div className={'w-80'}>
                 <div className={'flex flex-col gap-4'}>
-                    <h2 className={'text-2xl font-semibold'}>Modifier l'utilisateur</h2>
-                    <Input label="Nom d'utilisateur" value={username} onChange={(e) => setUsername(e.target.value)} />
-                    <Input label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-                    <Input label="Nom affiché" value={displayname} onChange={(e) => setDisplayname(e.target.value)} />
+                    <h2 className={'text-2xl font-semibold'}>{t('users.editTitle')}</h2>
+                    <Input label={t('common.username')} value={username} onChange={(e) => setUsername(e.target.value)} />
+                    <Input label={t('common.email')} value={email} onChange={(e) => setEmail(e.target.value)} />
+                    <Input label={t('common.displayName')} value={displayname} onChange={(e) => setDisplayname(e.target.value)} />
                     <div>
-                        <p className={'text-sm text-gray-600'}>Groupes</p>
+                        <p className={'text-sm text-gray-600'}>{t('common.groups')}</p>
                         <div className={'flex gap-2 items-end flex-wrap'}>
                             {groups.map((group, index) => (
                                 <div key={index} className={'flex items-center gap-2 mt-2'}>
@@ -85,7 +87,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
                                     <Input
                                         value={newGroup}
                                         onChange={(e) => setNewGroup(e.target.value)}
-                                        placeholder="Nom du groupe"
+                                        placeholder={t('common.groupName')}
                                         className={'mt-2'}
                                     />
                                     <div className={'flex gap-2 mt-2'}>
@@ -111,13 +113,13 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
                         onClick={onClose}
                         variant={'secondary'}
                     >
-                        Annuler
+                        {t('common.cancel')}
                     </Button>
                     <Button
                         onClick={() =>  handleSave()}
                         disabled={isSaving}
                     >
-                        {isSaving ? <Loader size={20} /> : "Enregistrer"}
+                        {isSaving ? <Loader size={20} /> : t('common.save')}
                     </Button>
                 </div>
             </div>

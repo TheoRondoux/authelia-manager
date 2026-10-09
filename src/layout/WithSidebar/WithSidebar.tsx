@@ -8,11 +8,13 @@ import {
     IconUsers, IconX,
 } from "@tabler/icons-react";
 import {SidebarLink} from "./components/SidebarLink.tsx";
-import {Button, IconButton} from "../../components";
+import {Button, IconButton, LanguageSwitcher} from "../../components";
+import {useI18n} from "../../i18n/useI18n.ts";
 import {useState} from "react";
 import {reloadAuthelia} from "../../api/authelia/authelia.ts";
 
 export const WithSidebar = () => {
+    const {t} = useI18n();
 
 
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -47,48 +49,48 @@ export const WithSidebar = () => {
                     </div>
                     <div>
                         <p className={'font-semibold text-xl'}>Authelia Manager</p>
-                        <p className={'text-gray-500 text-sm'}>Manage Authelia settings</p>
+                        <p className={'text-gray-500 text-sm'}>{t('app.subtitle')}</p>
                     </div>
                 </div>
                 <div className={'flex flex-col gap-2 w-full flex-1 px-6'}>
                     <SidebarLink
                         href={'/'}
-                        label={'Tableau de bord'}
+                        label={t('nav.dashboard')}
                         icon={<IconLayoutDashboard size={24} />}
                         isActive={location.pathname === '/'}
                     />
                     <SidebarLink
                         href={'/users'}
-                        label={'Utilisateurs'}
+                        label={t('nav.users')}
                         icon={<IconUsers size={24} />}
                         isActive={location.pathname === '/users'}
                     />
                     <SidebarLink
                         href={'/access-rules'}
-                        label={'Règles d\'accès'}
+                        label={t('nav.accessRules')}
                         icon={<IconShieldCheck size={24} />}
                         isActive={location.pathname === '/access-rules'}
                     />
                     <SidebarLink
                         href={'/oidc-clients'}
-                        label={'Clients OIDC'}
+                        label={t('nav.oidcClients')}
                         icon={<IconBrandOauth size={24} />}
                         isActive={location.pathname === '/oidc-clients'}
                     />
                     <SidebarLink
                         href={'/passkeys'}
-                        label={'Passkeys'}
+                        label={t('nav.passkeys')}
                         icon={<IconKey size={24} />}
                         isActive={location.pathname === '/passkeys'}
                     />
                     <SidebarLink
                         href={'/settings'}
-                        label={'Paramètres'}
+                        label={t('nav.settings')}
                         icon={<IconSettings size={24} />}
                         isActive={location.pathname === '/settings'}
                     />
                 </div>
-                <div className={'flex items-center w-full border-t border-gray-200 p-6'}>
+                <div className={'flex flex-col items-stretch gap-3 w-full border-t border-gray-200 px-6 pt-6 pb-3'}>
                     <Button
                         variant={refreshState === 'success' ? 'success-outline' : refreshState === 'error' ? 'danger-outline' : 'secondary'}
                         startSlot={refreshState === null && <IconRefresh className={`-scale-x-100 ${isRefreshing && 'animate-spin-reverse'}`} size={20} />}
@@ -96,8 +98,9 @@ export const WithSidebar = () => {
                         onClick={handleRefresh}
                         disabled={isRefreshing || refreshState !== null}
                     >
-                        Sync configuration
+                        {t('sync.label')}
                     </Button>
+                    <LanguageSwitcher />
                 </div>
             </section>
             <section className={'lg:hidden flex flex-col w-full bg-gray-50 gap-6 border-b border-gray-200'}>
@@ -108,7 +111,7 @@ export const WithSidebar = () => {
                         </div>
                         <div>
                             <p className={'font-semibold text-xl'}>Authelia Manager</p>
-                            <p className={'text-gray-500 text-sm'}>Manage Authelia settings</p>
+                            <p className={'text-gray-500 text-sm'}>{t('app.subtitle')}</p>
                         </div>
                     </div>
                     <IconButton
@@ -134,42 +137,42 @@ export const WithSidebar = () => {
                         <div className={'flex flex-col gap-2 w-full flex-1 px-6'}>
                             <SidebarLink
                                 href={'/'}
-                                label={'Tableau de bord'}
+                                label={t('nav.dashboard')}
                                 icon={<IconLayoutDashboard size={24} />}
                                 isActive={location.pathname === '/'}
                             />
                             <SidebarLink
                                 href={'/users'}
-                                label={'Utilisateurs'}
+                                label={t('nav.users')}
                                 icon={<IconUsers size={24} />}
                                 isActive={location.pathname === '/users'}
                             />
                             <SidebarLink
                                 href={'/access-rules'}
-                                label={'Règles d\'accès'}
+                                label={t('nav.accessRules')}
                                 icon={<IconShieldCheck size={24} />}
                                 isActive={location.pathname === '/access-rules'}
                             />
                             <SidebarLink
                                 href={'/oidc-clients'}
-                                label={'Clients OIDC'}
+                                label={t('nav.oidcClients')}
                                 icon={<IconBrandOauth size={24} />}
                                 isActive={location.pathname === '/oidc-clients'}
                             />
                             <SidebarLink
                                 href={'/passkeys'}
-                                label={'Passkeys'}
+                                label={t('nav.passkeys')}
                                 icon={<IconKey size={24} />}
                                 isActive={location.pathname === '/passkeys'}
                             />
                             <SidebarLink
                                 href={'/settings'}
-                                label={'Paramètres'}
+                                label={t('nav.settings')}
                                 icon={<IconSettings size={24} />}
                                 isActive={location.pathname === '/settings'}
                             />
                         </div>
-                        <div className={'flex items-center w-full border-t border-gray-200 p-6'}>
+                        <div className={'flex flex-col items-stretch gap-3 w-full border-t border-gray-200 p-6'}>
                             <Button
                                 variant={refreshState === 'success' ? 'success-outline' : refreshState === 'error' ? 'danger-outline' : 'secondary'}
                                 startSlot={refreshState === null && <IconRefresh className={`-scale-x-100 ${isRefreshing && 'animate-spin-reverse'}`} size={20} />}
@@ -177,8 +180,9 @@ export const WithSidebar = () => {
                                 onClick={handleRefresh}
                                 disabled={isRefreshing || refreshState !== null}
                             >
-                                Sync configuration
+                                {t('sync.label')}
                             </Button>
+                            <LanguageSwitcher />
                         </div>
                     </div>
                 </div>

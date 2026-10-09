@@ -1,9 +1,11 @@
 import {useEffect, useState} from "react";
 import {type AppConfig, getConfig, updateAutheliaManagerConfig} from "../../api/authelia/config.ts";
 import {Button, Input} from "../../components";
+import {useI18n} from "../../i18n/useI18n.ts";
 import {IconDeviceFloppy, IconFileDatabase, IconFileSettings, IconFolder} from "@tabler/icons-react";
 
 const Settings = () => {
+    const {t} = useI18n();
 
     const [managerConfig, setManagerConfig] = useState<AppConfig | null>(null);
 
@@ -36,19 +38,19 @@ const Settings = () => {
     return (
         <div className={'flex flex-col gap-4'}>
             <div className={'flex flex-col gap-2 justify-center items-start'}>
-                <h1 className={'text-4xl font-semibold'}>Paramètres</h1>
-                <p className={'text-gray-500'}>Gérez les paramètres du manager.</p>
+                <h1 className={'text-4xl font-semibold'}>{t('nav.settings')}</h1>
+                <p className={'text-gray-500'}>{t('settings.subtitle')}</p>
             </div>
             <div className={'flex flex-col gap-4 border border-gray-200 rounded-xl p-4 shadow-md'}>
                 <div className={'flex flex-col gap-2'}>
-                    <p className={'text-lg font-semibold'}>Chemins d'installation</p>
-                    <p className={'text-gray-500'}>Ces chemins sont utilisés comme référence pour déployer la configuration générée.</p>
+                    <p className={'text-lg font-semibold'}>{t('settings.pathsTitle')}</p>
+                    <p className={'text-gray-500'}>{t('settings.pathsDesc')}</p>
                 </div>
                 <div className={'flex flex-col gap-4'}>
                     <div className={'flex flex-col gap-2'}>
                         <div className={'flex items-center gap-2'}>
                             <IconFolder size={20} />
-                            <p className={'font-semibold'}>Dossier de configuration</p>
+                            <p className={'font-semibold'}>{t('settings.configFolder')}</p>
                         </div>
                         <Input
                             value={managerConfig?.autheliaManager?.configFolder}
@@ -67,14 +69,14 @@ const Settings = () => {
                             }
                             placeholder={'./config'}
                         />
-                        <p className={'text-sm text-gray-500'}>Le dossier contenant vos fichiers de configuration Authelia.</p>
+                        <p className={'text-sm text-gray-500'}>{t('settings.configFolderDesc')}</p>
                     </div>
                 </div>
                 <div className={'flex flex-col gap-4'}>
                     <div className={'flex flex-col gap-2'}>
                         <div className={'flex items-center gap-2'}>
                             <IconFileSettings size={20} />
-                            <p className={'font-semibold'}>Fichier de configuration</p>
+                            <p className={'font-semibold'}>{t('settings.configFile')}</p>
                         </div>
                         <Input
                             value={managerConfig?.autheliaManager?.configFile}
@@ -93,14 +95,14 @@ const Settings = () => {
                             }
                             placeholder={'configuration.yml'}
                         />
-                        <p className={'text-sm text-gray-500'}>Le fichier configuration.yml principal d'Authelia.</p>
+                        <p className={'text-sm text-gray-500'}>{t('settings.configFileDesc')}</p>
                     </div>
                 </div>
                 <div className={'flex flex-col gap-4'}>
                     <div className={'flex flex-col gap-2'}>
                         <div className={'flex items-center gap-2'}>
                             <IconFileDatabase size={20} />
-                            <p className={'font-semibold'}>Fichier utilisateurs</p>
+                            <p className={'font-semibold'}>{t('settings.usersFile')}</p>
                         </div>
                         <Input
                             value={managerConfig?.autheliaManager?.usersFile}
@@ -119,7 +121,7 @@ const Settings = () => {
                             }
                             placeholder={'users_database.yml'}
                         />
-                        <p className={'text-sm text-gray-500'}>Le fichier users_database.yml contenant les comptes.</p>
+                        <p className={'text-sm text-gray-500'}>{t('settings.usersFileDesc')}</p>
                     </div>
                 </div>
                 <div className={'w-fit'}>
@@ -127,7 +129,7 @@ const Settings = () => {
                         startSlot={<IconDeviceFloppy size={20} />}
                         onClick={handleSaveConfig}
                     >
-                        Enregistrer
+                        {t('common.save')}
                     </Button>
                 </div>
             </div>

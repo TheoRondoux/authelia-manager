@@ -2,6 +2,7 @@ import {useEffect, useState, type FormEvent} from "react";
 import type {OidcClient} from "../../../api/types.ts";
 import {createOidcClient, updateOidcClient} from "../../../api/authelia/oidc.ts";
 import {Button, Input, Loader, Modal} from "../../../components";
+import {useI18n} from "../../../i18n/useI18n.ts";
 
 const POLICIES = ["bypass", "one_factor", "two_factor", "deny"];
 const SCOPES = ["openid", "profile", "email", "address", "phone", "offline_access"];
@@ -16,6 +17,7 @@ interface OidcClientModalProps {
 const toLines = (values?: string[]) => values?.join("\n") ?? "";
 
 export const OidcClientModal = ({isOpen, client, onClose, onSaved}: OidcClientModalProps) => {
+    const {t} = useI18n();
     const [clientId, setClientId] = useState("");
     const [clientName, setClientName] = useState("");
     const [clientSecret, setClientSecret] = useState("");
@@ -77,7 +79,7 @@ export const OidcClientModal = ({isOpen, client, onClose, onSaved}: OidcClientMo
         const parsedGrantTypes = splitLines(grantTypes);
 
         if (!clientId.trim() || !clientName.trim() || !authorizationPolicy || !parsedRedirectUris.length || !scopes.length || !parsedResponseTypes.length || !parsedGrantTypes.length) {
-            setError("Veuillez remplir tous les champs obligatoires.");
+            setError(t('oidc.requiredError'));
             return;
         }
 
@@ -109,7 +111,7 @@ export const OidcClientModal = ({isOpen, client, onClose, onSaved}: OidcClientMo
             onSaved();
             onClose();
         } catch (reason) {
-            setError(reason instanceof Error ? reason.message : "Impossible d'enregistrer le client OIDC");
+            setError(reason instanceof Error ? reason.message : t('oidc.saveError'));
         } finally {
             setIsSaving(false);
         }
@@ -119,31 +121,31 @@ export const OidcClientModal = ({isOpen, client, onClose, onSaved}: OidcClientMo
         <Modal isOpen={isOpen} onClose={handleClose}>
             <form onSubmit={handleSubmit} className="w-[min(90vw,42rem)] max-h-[85vh] overflow-y-auto px-2">
                 <div className="flex flex-col gap-4">
-                    <h2 className="text-2xl font-semibold">{client ? "Modifier le client OIDC" : "Ajouter un client OIDC"}</h2>
+                    <h2 className="text-2xl font-semibold">{client ? t('oidc.editTitle') : t('oidc.addTitle')}</h2>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <Input
-                            label={<>ID du client <span className="text-red-600">*</span></>}
+                            label={<>{t('oidc.clientId')} <span className="text-red-600">*</span></>}
                             value={clientId}
                             onChange={(event) => setClientId(event.target.value)}
                             required
                             disabled={!!client}
                         />
                         <Input
-                            label={<>Nom du client <span className="text-red-600">*</span></>}
+                            label={<>{t('oidc.clientName')} <span className="text-red-600">*</span></>}
                             value={clientName}
                             onChange={(event) => setClientName(event.target.value)}
                             required
                         />
                         <Input
-                            label="Secret du client (facultatif)"
+                            label={t('oidc.clientSecret')}
                             type="password"
                             value={clientSecret}
                             onChange={(event) => setClientSecret(event.target.value)}
-                            placeholder={client?.client_secret ? "Laisser vide pour conserver le secret" : ""}
+                            placeholder={client?.client_secret ? t('oidc.keepSecret') : ""}
                             autoComplete="new-password"
                         />
                         <div className="flex flex-col gap-1">
-                            <label htmlFor="oidc-policy" className="text-sm text-gray-600">Politique d'autorisation <span className="text-red-600">*</span></label>
+                            <label htmlFor="oidc-policy" className="text-sm text-gray-600">{t('oidc.authPolicy')} <span className="text-red-600">*</span></label>
                             <select
                                 id="oidc-policy"
                                 value={authorizationPolicy}
@@ -158,16 +160,16 @@ export const OidcClientModal = ({isOpen, client, onClose, onSaved}: OidcClientMo
 
                     <label className="flex items-center gap-2 text-sm text-gray-700">
                         <input type="checkbox" checked={isPublic} onChange={(event) => setIsPublic(event.target.checked)} />
-                        Client public
+                        {t('oidc.publicClient')}
                     </label>
                     <label className="flex items-center gap-2 text-sm text-gray-700">
                         <input type="checkbox" checked={requirePkce} onChange={(event) => setRequirePkce(event.target.checked)} />
-                        Exiger PKCE
+                        {t('oidc.requirePkce')}
                     </label>
 
                     {requirePkce && (
                         <div className="flex flex-col gap-1">
-                            <label htmlFor="oidc-pkce-method" className="text-sm text-gray-600">Méthode PKCE</label>
+                            <label htmlFor="oidc-pkce-method" className="text-sm text-gray-600">{t('oidc.pkceMethod')}</label>
                             <select
                                 id="oidc-pkce-method"
                                 value={pkceChallengeMethod}
@@ -182,19 +184,19 @@ export const OidcClientModal = ({isOpen, client, onClose, onSaved}: OidcClientMo
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="flex flex-col gap-1">
-                            <label htmlFor="oidc-redirect-uris" className="text-sm text-gray-600">URI de redirection <span className="text-red-600">*</span></label>
+                            <label htmlFor="oidc-redirect-uris" className="text-sm text-gray-600">{t('oidc.redirectUris')} <span className="text-red-600">*</span></label>
                             <textarea
                                 id="oidc-redirect-uris"
                                 value={redirectUris}
                                 onChange={(event) => setRedirectUris(event.target.value)}
                                 required
                                 rows={3}
-                                placeholder="Une URI par ligne"
+                                placeholder={t('oidc.oneUriPerLine')}
                                 className="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring focus:ring-purple-800"
                             />
                         </div>
                         <div className="flex flex-col gap-1">
-                            <label htmlFor="oidc-response-types" className="text-sm text-gray-600">Types de réponse <span className="text-red-600">*</span></label>
+                            <label htmlFor="oidc-response-types" className="text-sm text-gray-600">{t('oidc.responseTypes')} <span className="text-red-600">*</span></label>
                             <textarea
                                 id="oidc-response-types"
                                 value={responseTypes}
@@ -206,7 +208,7 @@ export const OidcClientModal = ({isOpen, client, onClose, onSaved}: OidcClientMo
                             />
                         </div>
                         <div className="flex flex-col gap-1">
-                            <label htmlFor="oidc-grant-types" className="text-sm text-gray-600">Types d'autorisation <span className="text-red-600">*</span></label>
+                            <label htmlFor="oidc-grant-types" className="text-sm text-gray-600">{t('oidc.grantTypes')} <span className="text-red-600">*</span></label>
                             <textarea
                                 id="oidc-grant-types"
                                 value={grantTypes}
@@ -237,19 +239,19 @@ export const OidcClientModal = ({isOpen, client, onClose, onSaved}: OidcClientMo
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <Input
-                            label="Algorithme de signature du jeton (facultatif)"
+                            label={t('oidc.tokenAlg')}
                             value={accessTokenAlgorithm}
                             onChange={(event) => setAccessTokenAlgorithm(event.target.value)}
                             placeholder="none"
                         />
                         <Input
-                            label="Algorithme de signature UserInfo (facultatif)"
+                            label={t('oidc.userinfoAlg')}
                             value={userinfoAlgorithm}
                             onChange={(event) => setUserinfoAlgorithm(event.target.value)}
                             placeholder="none"
                         />
                         <Input
-                            label="Méthode d'authentification du jeton (facultatif)"
+                            label={t('oidc.tokenAuthMethod')}
                             value={tokenAuthMethod}
                             onChange={(event) => setTokenAuthMethod(event.target.value)}
                             placeholder="client_secret_basic"
@@ -257,9 +259,9 @@ export const OidcClientModal = ({isOpen, client, onClose, onSaved}: OidcClientMo
                     </div>
                     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                     <div className="flex justify-end gap-2">
-                        <Button type="button" onClick={handleClose} variant="secondary" disabled={isSaving}>Annuler</Button>
+                        <Button type="button" onClick={handleClose} variant="secondary" disabled={isSaving}>{t('common.cancel')}</Button>
                         <Button type="submit" disabled={isSaving}>
-                            {isSaving ? <Loader size={20} /> : "Enregistrer"}
+                            {isSaving ? <Loader size={20} /> : t('common.save')}
                         </Button>
                     </div>
                 </div>

@@ -1,6 +1,7 @@
 import React, {useEffect} from "react";
 import {Button, IconButton, Input, Loader, Modal} from "../../../components";
 import {IconCheck, IconMinus, IconPlus, IconX} from "@tabler/icons-react";
+import {useI18n} from "../../../i18n/useI18n.ts";
 import {createAccessRule} from "../../../api/authelia/access-rules.ts";
 
 const POLICIES = ["bypass", "one_factor", "two_factor", "deny"];
@@ -12,6 +13,7 @@ interface AddAccessRuleModalProps {
 }
 
 export const AddAccessRuleModal: React.FC<AddAccessRuleModalProps> = ({isOpen, onClose, updateAccessRuleList}) => {
+    const {t} = useI18n();
     const [domain, setDomain] = React.useState('');
     const [policy, setPolicy] = React.useState(POLICIES[0]);
     const [subjects, setSubjects] = React.useState<string[]>([]);
@@ -55,10 +57,10 @@ export const AddAccessRuleModal: React.FC<AddAccessRuleModalProps> = ({isOpen, o
         <Modal isOpen={isOpen} onClose={onClose}>
             <div className={'w-80'}>
                 <div className={'flex flex-col gap-4'}>
-                    <h2 className={'text-2xl font-semibold'}>Ajouter une règle d'accès</h2>
-                    <Input label="Domaine" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="*.example.com" />
+                    <h2 className={'text-2xl font-semibold'}>{t('rules.addTitle')}</h2>
+                    <Input label={t('common.domain')} value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="*.example.com" />
                     <div className={'flex flex-col gap-1'}>
-                        <label className={'text-sm text-gray-600'}>Politique</label>
+                        <label className={'text-sm text-gray-600'}>{t('common.policy')}</label>
                         <select
                             value={policy}
                             onChange={(e) => setPolicy(e.target.value)}
@@ -70,7 +72,7 @@ export const AddAccessRuleModal: React.FC<AddAccessRuleModalProps> = ({isOpen, o
                         </select>
                     </div>
                     <div>
-                        <p className={'text-sm text-gray-600'}>Groupes</p>
+                        <p className={'text-sm text-gray-600'}>{t('common.groups')}</p>
                         <div className={'flex gap-2 items-end flex-wrap'}>
                             {subjects.map((subject, index) => (
                                 <div key={index} className={'flex items-center gap-2 mt-2'}>
@@ -115,13 +117,13 @@ export const AddAccessRuleModal: React.FC<AddAccessRuleModalProps> = ({isOpen, o
                         onClick={handleClose}
                         variant={'secondary'}
                     >
-                        Annuler
+                        {t('common.cancel')}
                     </Button>
                     <Button
                         onClick={handleSave}
                         disabled={isSaving}
                     >
-                        {isSaving ? <Loader size={20} /> : "Enregistrer"}
+                        {isSaving ? <Loader size={20} /> : t('common.save')}
                     </Button>
                 </div>
             </div>

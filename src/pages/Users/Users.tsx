@@ -1,12 +1,14 @@
 import {useEffect, useState} from "react";
 import type {AutheliaUser} from "../../api/types.ts";
 import {deleteUser, getUsers} from "../../api/authelia/users.ts";
-import {Button, IconButton, Input, Tag} from "../../components";
+import {Button, EmptyState, IconButton, Input, Tag} from "../../components";
 import {IconEdit, IconPlus, IconTrash, IconZoom} from "@tabler/icons-react";
 import {EditUserModal} from "./components/EditUserModal.tsx";
 import {AddUserModal} from "./components/AddUserModal.tsx";
+import {useI18n} from "../../i18n/useI18n.ts";
 
 const Users = () => {
+    const {t} = useI18n();
 
     const [users, setUsers] = useState<AutheliaUser[]>([]);
     const [searchValue, setSearchValue] = useState<string>('');
@@ -38,14 +40,14 @@ const Users = () => {
             <AddUserModal isOpen={openAddModal} onClose={() => setOpenAddModal(false)} updateUserList={fetchUsers} />
             <div className={'flex flex-col gap-4'}>
                 <div className={'flex flex-col gap-2 justify-center items-start'}>
-                    <h1 className={'text-4xl font-semibold'}>Utilisateurs</h1>
-                    <p className={'text-gray-500'}>Gérez les comptes et leurs appartenances aux groupes.</p>
+                    <h1 className={'text-4xl font-semibold'}>{t('nav.users')}</h1>
+                    <p className={'text-gray-500'}>{t('users.subtitle')}</p>
                 </div>
                 <div className={'flex flex-col md:flex-row gap-2 justify-between'}>
                     <Input
                         value={searchValue}
                         onChange={(e) => setSearchValue(e.target.value)}
-                        placeholder="Rechercher un utilisateur..."
+                        placeholder={t('users.search')}
                         startSlot={<IconZoom size={20}/>}
                     />
                     <div>
@@ -53,7 +55,7 @@ const Users = () => {
                             startSlot={<IconPlus size={24} />}
                             onClick={() => setOpenAddModal(true)}
                         >
-                            Ajouter un utilisateur
+                            {t('users.add')}
                         </Button>
                     </div>
                 </div>
@@ -87,6 +89,7 @@ const Users = () => {
                             </div>
                         ))
                     }
+                    {users.length === 0 && <EmptyState message={t('users.empty')} />}
                 </div>
             </div>
         </>

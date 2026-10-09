@@ -1,0 +1,119 @@
+{
+  "app": {
+    "subtitle": "Manage Authelia settings"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "accessRules": "Access rules",
+    "oidcClients": "OIDC clients",
+    "passkeys": "Passkeys",
+    "settings": "Settings"
+  },
+  "sync": {
+    "label": "Sync configuration"
+  },
+  "lang": {
+    "label": "Language"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving...",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "groups": "Groups",
+    "domain": "Domain",
+    "policy": "Policy",
+    "email": "Email",
+    "username": "Username",
+    "displayName": "Display name",
+    "groupName": "Group name",
+    "none": "None"
+  },
+  "dashboard": {
+    "subtitle": "Overview of your Authelia configuration"
+  },
+  "users": {
+    "subtitle": "Manage accounts and their group memberships.",
+    "search": "Search for a user...",
+    "add": "Add a user",
+    "addTitle": "Add a user",
+    "editTitle": "Edit user",
+    "password": "Password",
+    "empty": "No user created yet."
+  },
+  "rules": {
+    "subtitle": "Define which authentication policy applies to which group on which site.",
+    "search": "Search for a rule...",
+    "add": "Add a rule",
+    "addTitle": "Add an access rule",
+    "editTitle": "Edit access rule",
+    "policyValue": "Policy: {policy}",
+    "empty": "No access rule configured."
+  },
+  "oidc": {
+    "subtitle": "Manage OpenID Connect (OIDC) clients for authentication and authorization.",
+    "search": "Search for an OIDC client...",
+    "add": "Add a client",
+    "empty": "No OIDC client configured.",
+    "loadError": "Unable to load OIDC clients",
+    "deleteError": "Unable to delete the OIDC client",
+    "deleteTitle": "Delete OIDC client",
+    "deleteDescription": "Do you really want to delete the client \"{name}\"? This action cannot be undone.",
+    "policyValue": "Policy: {policy}",
+    "saveError": "Unable to save the OIDC client",
+    "requiredError": "Please fill in all required fields.",
+    "editTitle": "Edit OIDC client",
+    "addTitle": "Add an OIDC client",
+    "clientId": "Client ID",
+    "clientName": "Client name",
+    "clientSecret": "Client secret (optional)",
+    "keepSecret": "Leave empty to keep the secret",
+    "authPolicy": "Authorization policy",
+    "publicClient": "Public client",
+    "requirePkce": "Require PKCE",
+    "pkceMethod": "PKCE method",
+    "redirectUris": "Redirect URIs",
+    "oneUriPerLine": "One URI per line",
+    "responseTypes": "Response types",
+    "grantTypes": "Grant types",
+    "tokenAlg": "Token signing algorithm (optional)",
+    "userinfoAlg": "UserInfo signing algorithm (optional)",
+    "tokenAuthMethod": "Token authentication method (optional)"
+  },
+  "passkeys": {
+    "subtitle": "Manage the passkeys configuration here.",
+    "webauthnTitle": "WebAuthn configuration",
+    "webauthnSubtitle": "Configuration settings for WebAuthn.",
+    "general": "General",
+    "login": "Passkey login",
+    "loginDesc": "Allows users to sign in using passkeys.",
+    "name": "Name",
+    "namePlaceholder": "E.g. Authelia",
+    "nameDesc": "The display name for the WebAuthn configuration.",
+    "timeout": "Timeout",
+    "timeoutPlaceholder": "E.g. 60 seconds",
+    "timeoutDesc": "The timeout for the WebAuthn configuration.",
+    "attestation": "Attestation",
+    "attestationDesc": "Determines what information about the authenticator is requested when registering a WebAuthn key.",
+    "criteria": "Selection criteria",
+    "attachment": "Attachment",
+    "attachmentDesc": "Determines whether the authenticator must be built into the device or can be external.",
+    "discoverability": "Discoverability",
+    "discoverabilityDesc": "Determines whether the key can be used without first selecting or entering an account.",
+    "userVerification": "User verification",
+    "userVerificationDesc": "Determines whether additional user verification is required during authentication."
+  },
+  "settings": {
+    "subtitle": "Manage the manager settings.",
+    "pathsTitle": "Installation paths",
+    "pathsDesc": "These paths are used as a reference to deploy the generated configuration.",
+    "configFolder": "Configuration folder",
+    "configFolderDesc": "The folder containing your Authelia configuration files.",
+    "configFile": "Configuration file",
+    "configFileDesc": "Authelia's main configuration.yml file.",
+    "usersFile": "Users file",
+    "usersFileDesc": "The users_database.yml file containing the accounts."
+  }
+}

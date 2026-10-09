@@ -1,12 +1,14 @@
 import type {AccessRule} from "../../api/types.ts";
 import {useEffect, useState} from "react";
 import {deleteAccessRule, getAccessRules} from "../../api/authelia/access-rules.ts";
-import {Button, IconButton, Input, Tag} from "../../components";
+import {Button, EmptyState, IconButton, Input, Tag} from "../../components";
 import {IconEdit, IconPlus, IconTrash, IconZoom} from "@tabler/icons-react";
 import {EditAccessRuleModal} from "./components/EditAccessRuleModal.tsx";
 import {AddAccessRuleModal} from "./components/AddAccessRuleModal.tsx";
+import {useI18n} from "../../i18n/useI18n.ts";
 
 const AccessRules = () => {
+    const {t} = useI18n();
     const [accessRules, setAccessRules] = useState<AccessRule[]>([]);
     const [searchValue, setSearchValue] = useState<string>('');
 
@@ -38,14 +40,14 @@ const AccessRules = () => {
             <AddAccessRuleModal isOpen={openAddModal} onClose={() => setOpenAddModal(false)} updateAccessRuleList={fetchAccessRules} />
             <div className={'flex flex-col gap-4'}>
                 <div className={'flex flex-col gap-2 justify-center items-start'}>
-                    <h1 className={'text-4xl font-semibold'}>Règles d'accès</h1>
-                    <p className={'text-gray-500'}>Définissez quelle politique d'authentification s'applique à quel groupe sur quel site.</p>
+                    <h1 className={'text-4xl font-semibold'}>{t('nav.accessRules')}</h1>
+                    <p className={'text-gray-500'}>{t('rules.subtitle')}</p>
                 </div>
                 <div className={'flex flex-col md:flex-row gap-2 justify-between'}>
                     <Input
                         value={searchValue}
                         onChange={(e) => setSearchValue(e.target.value)}
-                        placeholder="Rechercher une règle..."
+                        placeholder={t('rules.search')}
                         startSlot={<IconZoom size={20}/>}
                     />
                     <div>
@@ -53,7 +55,7 @@ const AccessRules = () => {
                             startSlot={<IconPlus size={24} />}
                             onClick={() => setOpenAddModal(true)}
                         >
-                            Ajouter une règle
+                            {t('rules.add')}
                         </Button>
                     </div>
                 </div>
@@ -68,7 +70,7 @@ const AccessRules = () => {
                                         <div className={'flex flex-col gap-3'}>
                                             <div className={'flex flex-col gap-px'}>
                                                 <p className={'font-semibold'}>{rule.domain}</p>
-                                                <p className={'text-gray-500'}>Politique: {rule.policy}</p>
+                                                <p className={'text-gray-500'}>{t('rules.policyValue', {policy: rule.policy})}</p>
                                             </div>
                                             <div className={'flex gap-1'}>
                                                 {rule.subject?.map((item, subIndex) => (
@@ -90,6 +92,7 @@ const AccessRules = () => {
                                 </div>
                             ))
                     }
+                    {accessRules.length === 0 && <EmptyState message={t('rules.empty')} />}
                 </div>
             </div>
         </>

@@ -2,6 +2,7 @@ import React from "react";
 import Button from "../Button/Button";
 import Loader from "../Loader/Loader";
 import Modal from "../Modal/Modal";
+import {useI18n} from "../../i18n/useI18n.ts";
 
 interface ConfirmModalProps {
     isOpen: boolean;
@@ -18,12 +19,13 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
     isOpen,
     title,
     description,
-    confirmLabel = "Confirmer",
-    cancelLabel = "Annuler",
+    confirmLabel,
+    cancelLabel,
     isConfirming = false,
     onConfirm,
     onClose,
 }) => {
+    const {t} = useI18n();
     const handleClose = () => {
         if (!isConfirming) {
             onClose();
@@ -37,10 +39,10 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 {description && <p className={'text-gray-500'}>{description}</p>}
                 <div className={'flex justify-end gap-2'}>
                     <Button onClick={handleClose} variant={'secondary'} disabled={isConfirming}>
-                        {cancelLabel}
+                        {cancelLabel ?? t('common.cancel')}
                     </Button>
                     <Button onClick={onConfirm} variant={'danger'} disabled={isConfirming}>
-                        {isConfirming ? <Loader size={20} /> : confirmLabel}
+                        {isConfirming ? <Loader size={20} /> : (confirmLabel ?? t('common.confirm'))}
                     </Button>
                 </div>
             </div>

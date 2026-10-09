@@ -1,0 +1,119 @@
+{
+  "app": {
+    "subtitle": "Gérez les paramètres Authelia"
+  },
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "users": "Utilisateurs",
+    "accessRules": "Règles d'accès",
+    "oidcClients": "Clients OIDC",
+    "passkeys": "Passkeys",
+    "settings": "Paramètres"
+  },
+  "sync": {
+    "label": "Synchroniser la configuration"
+  },
+  "lang": {
+    "label": "Langue"
+  },
+  "common": {
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saving": "Enregistrement...",
+    "confirm": "Confirmer",
+    "delete": "Supprimer",
+    "groups": "Groupes",
+    "domain": "Domaine",
+    "policy": "Politique",
+    "email": "Email",
+    "username": "Nom d'utilisateur",
+    "displayName": "Nom affiché",
+    "groupName": "Nom du groupe",
+    "none": "Aucun"
+  },
+  "dashboard": {
+    "subtitle": "Vue d'ensemble de votre configuration Authelia"
+  },
+  "users": {
+    "subtitle": "Gérez les comptes et leurs appartenances aux groupes.",
+    "search": "Rechercher un utilisateur...",
+    "add": "Ajouter un utilisateur",
+    "addTitle": "Ajouter un utilisateur",
+    "editTitle": "Modifier l'utilisateur",
+    "password": "Mot de passe",
+    "empty": "Aucun utilisateur créé."
+  },
+  "rules": {
+    "subtitle": "Définissez quelle politique d'authentification s'applique à quel groupe sur quel site.",
+    "search": "Rechercher une règle...",
+    "add": "Ajouter une règle",
+    "addTitle": "Ajouter une règle d'accès",
+    "editTitle": "Modifier la règle d'accès",
+    "policyValue": "Politique: {policy}",
+    "empty": "Aucune règle d'accès configurée."
+  },
+  "oidc": {
+    "subtitle": "Gérez les clients OpenID Connect (OIDC) pour l'authentification et l'autorisation.",
+    "search": "Rechercher un client OIDC...",
+    "add": "Ajouter un client",
+    "empty": "Aucun client OIDC configuré.",
+    "loadError": "Impossible de charger les clients OIDC",
+    "deleteError": "Impossible de supprimer le client OIDC",
+    "deleteTitle": "Supprimer le client OIDC",
+    "deleteDescription": "Voulez-vous vraiment supprimer le client « {name} » ? Cette action est irréversible.",
+    "policyValue": "Politique : {policy}",
+    "saveError": "Impossible d'enregistrer le client OIDC",
+    "requiredError": "Veuillez remplir tous les champs obligatoires.",
+    "editTitle": "Modifier le client OIDC",
+    "addTitle": "Ajouter un client OIDC",
+    "clientId": "ID du client",
+    "clientName": "Nom du client",
+    "clientSecret": "Secret du client (facultatif)",
+    "keepSecret": "Laisser vide pour conserver le secret",
+    "authPolicy": "Politique d'autorisation",
+    "publicClient": "Client public",
+    "requirePkce": "Exiger PKCE",
+    "pkceMethod": "Méthode PKCE",
+    "redirectUris": "URI de redirection",
+    "oneUriPerLine": "Une URI par ligne",
+    "responseTypes": "Types de réponse",
+    "grantTypes": "Types d'autorisation",
+    "tokenAlg": "Algorithme de signature du jeton (facultatif)",
+    "userinfoAlg": "Algorithme de signature UserInfo (facultatif)",
+    "tokenAuthMethod": "Méthode d'authentification du jeton (facultatif)"
+  },
+  "passkeys": {
+    "subtitle": "Gérez la configuration des passkeys ici.",
+    "webauthnTitle": "Configuration WebAuthn",
+    "webauthnSubtitle": "Paramètres de configuration pour WebAuthn.",
+    "general": "Général",
+    "login": "Connexion par passkey",
+    "loginDesc": "Permet aux utilisateurs de se connecter en utilisant des passkeys.",
+    "name": "Nom",
+    "namePlaceholder": "Ex: Authelia",
+    "nameDesc": "Le nom affiché pour la configuration WebAuthn.",
+    "timeout": "Timeout",
+    "timeoutPlaceholder": "Ex: 60 seconds",
+    "timeoutDesc": "Le délai d'attente pour la configuration WebAuthn.",
+    "attestation": "Attestation",
+    "attestationDesc": "Détermine quelles informations sur l’authentificateur sont demandées lors de l’enregistrement d’une clé WebAuthn",
+    "criteria": "Critères de sélection",
+    "attachment": "Attachment",
+    "attachmentDesc": "Détermine si l’authentificateur doit être intégré à l’appareil ou peut être externe.",
+    "discoverability": "Discoverability",
+    "discoverabilityDesc": "Détermine si la clé peut être utilisée sans sélectionner ou saisir un compte au préalable.",
+    "userVerification": "Vérification de l’utilisateur",
+    "userVerificationDesc": "Détermine si une vérification supplémentaire de l’utilisateur est requise lors de l’authentification."
+  },
+  "settings": {
+    "subtitle": "Gérez les paramètres du manager.",
+    "pathsTitle": "Chemins d'installation",
+    "pathsDesc": "Ces chemins sont utilisés comme référence pour déployer la configuration générée.",
+    "configFolder": "Dossier de configuration",
+    "configFolderDesc": "Le dossier contenant vos fichiers de configuration Authelia.",
+    "configFile": "Fichier de configuration",
+    "configFileDesc": "Le fichier configuration.yml principal d'Authelia.",
+    "usersFile": "Fichier utilisateurs",
+    "usersFileDesc": "Le fichier users_database.yml contenant les comptes."
+  }
+}

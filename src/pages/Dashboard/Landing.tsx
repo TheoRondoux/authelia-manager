@@ -6,10 +6,12 @@ import {IconBrandOauth, IconShieldCheck, IconUsers} from "@tabler/icons-react";
 import {getAccessRules} from "../../api/authelia/access-rules.ts";
 import {getOidcClients} from "../../api/authelia/oidc.ts";
 import {useNavigate} from "react-router";
+import {useI18n} from "../../i18n/useI18n.ts";
 
 function Landing() {
 
   const navigate = useNavigate();
+  const {t} = useI18n();
 
   const [users, setUsers] = useState<AutheliaUser[]>([]);
   const [accessRules, setAccessRules] = useState<AccessRule[]>([]);
@@ -32,13 +34,13 @@ function Landing() {
   return (
     <div className={'flex flex-col gap-4'}>
       <header className={'flex flex-col gap-2 justify-center items-start'}>
-        <h1 className={'text-4xl font-semibold'}>Tableau de bord</h1>
-        <p className={'text-gray-500'}>Vue d'ensemble de votre configuration Authelia</p>
+        <h1 className={'text-4xl font-semibold'}>{t('nav.dashboard')}</h1>
+        <p className={'text-gray-500'}>{t('dashboard.subtitle')}</p>
       </header>
       <section className={'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2'}>
-        <DashboardCard title={'Utilisateurs'} count={users.length} icon={<IconUsers size={32} />} onClick={() => navigate('/users')} />
-        <DashboardCard title={'Règles d\'accès'} count={accessRules.length} icon={<IconShieldCheck size={32} />} onClick={() => navigate('/access-rules')} />
-        <DashboardCard title={'Clients OIDC'} count={oidcClients.length} icon={<IconBrandOauth size={32} />} onClick={() => navigate('/oidc-clients')} />
+        <DashboardCard title={t('nav.users')} count={users.length} icon={<IconUsers size={32} />} onClick={() => navigate('/users')} />
+        <DashboardCard title={t('nav.accessRules')} count={accessRules.length} icon={<IconShieldCheck size={32} />} onClick={() => navigate('/access-rules')} />
+        <DashboardCard title={t('nav.oidcClients')} count={oidcClients.length} icon={<IconBrandOauth size={32} />} onClick={() => navigate('/oidc-clients')} />
       </section>
     </div>
   )
