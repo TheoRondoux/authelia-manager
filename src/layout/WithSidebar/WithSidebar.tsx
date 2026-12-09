@@ -2,11 +2,12 @@ import {Outlet, useLocation} from "react-router";
 import {
     IconBrandOauth,
     IconCheck,
-    IconFingerprint, IconKey,
+    IconKey,
     IconLayoutDashboard, IconMenu2, IconRefresh, IconSettings,
     IconShieldCheck,
     IconUsers, IconX,
 } from "@tabler/icons-react";
+import logo from "../../assets/logo.svg";
 import {SidebarLink} from "./components/SidebarLink.tsx";
 import {Button, IconButton, LanguageSwitcher} from "../../components";
 import {useI18n} from "../../i18n/useI18n.ts";
@@ -44,9 +45,7 @@ export const WithSidebar = () => {
         <div className={'flex flex-col lg:flex-row h-screen'}>
             <section className={'hidden lg:flex flex-col w-1/6 bg-gray-50 gap-6 border-r border-gray-200'}>
                 <div className={'flex items-center gap-2 w-full pt-6 px-6'}>
-                    <div className={'p-2 rounded-xl bg-purple-800 text-white w-fit h-fit'}>
-                        <IconFingerprint size={24} />
-                    </div>
+                    <img src={logo} alt={'Authelia Manager'} className={'w-12 h-12'} />
                     <div>
                         <p className={'font-semibold text-xl'}>Authelia Manager</p>
                         <p className={'text-gray-500 text-sm'}>{t('app.subtitle')}</p>
@@ -106,9 +105,7 @@ export const WithSidebar = () => {
             <section className={'lg:hidden flex flex-col w-full bg-gray-50 gap-6 border-b border-gray-200'}>
                 <div className={'flex items-center justify-between'}>
                     <div className={'flex items-center gap-2 w-full pt-6 px-6'}>
-                        <div className={'p-2 rounded-xl bg-purple-800 text-white w-fit h-fit'}>
-                            <IconFingerprint size={24} />
-                        </div>
+                        <img src={logo} alt={'Authelia Manager'} className={'w-12 h-12'} />
                         <div>
                             <p className={'font-semibold text-xl'}>Authelia Manager</p>
                             <p className={'text-gray-500 text-sm'}>{t('app.subtitle')}</p>
