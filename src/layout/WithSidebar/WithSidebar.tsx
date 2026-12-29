@@ -44,7 +44,7 @@ export const WithSidebar = () => {
     return (
         <div className={'flex flex-col lg:flex-row h-screen'}>
             <section className={'hidden lg:flex flex-col w-1/6 bg-gray-50 gap-6 border-r border-gray-200'}>
-                <div className={'flex items-center gap-2 w-full pt-6 px-6'}>
+                <div className={'flex items-start gap-2 w-full pt-6 px-6'}>
                     <img src={logo} alt={'Authelia Manager'} className={'w-12 h-12'} />
                     <div>
                         <p className={'font-semibold text-xl'}>Authelia Manager</p>
@@ -104,7 +104,7 @@ export const WithSidebar = () => {
             </section>
             <section className={'lg:hidden flex flex-col w-full bg-gray-50 gap-6 border-b border-gray-200'}>
                 <div className={'flex items-center justify-between'}>
-                    <div className={'flex items-center gap-2 w-full pt-6 px-6'}>
+                    <div className={'flex items-start gap-2 w-full pt-6 px-6'}>
                         <img src={logo} alt={'Authelia Manager'} className={'w-12 h-12'} />
                         <div>
                             <p className={'font-semibold text-xl'}>Authelia Manager</p>

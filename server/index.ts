@@ -26,6 +26,7 @@ import {
     readConfig,
     writeConfig,
 } from "./config.js";
+import { sendAccountCreatedMail } from "./mail.js";
 
 const PORT = Number(process.env.PORT ?? 3001);
 
@@ -133,7 +134,16 @@ async function handleApi(
                 email: body.email,
                 groups: body.groups,
             });
-            sendJson(res, 201, user);
+            const mail = await sendAccountCreatedMail({
+                username: body.username,
+                password: body.password,
+                displayname: body.displayname,
+                email: body.email,
+                groups: body.groups,
+                language: body.language,
+            });
+
+            sendJson(res, 201, { ...user, mail });
             return;
         }
 
