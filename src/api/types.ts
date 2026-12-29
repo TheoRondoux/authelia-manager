@@ -11,6 +11,14 @@ export type CreateUserInput = {
     displayname: string;
     email: string;
     groups: string[];
+    language?: string;
+};
+
+export type CreatedUser = AutheliaUser & {
+    mail: {
+        status: "sent" | "not_configured" | "no_email" | "failed";
+        error?: string;
+    };
 };
 
 export type UpdateUserInput = {

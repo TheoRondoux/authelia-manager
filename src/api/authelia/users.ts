@@ -1,4 +1,4 @@
-import type {AutheliaUser, CreateUserInput, UpdateUserInput} from "../types.ts";
+import type {AutheliaUser, CreatedUser, CreateUserInput, UpdateUserInput} from "../types.ts";
 import {request} from "./authelia.ts";
 
 export function getUsers(): Promise<AutheliaUser[]> {
@@ -11,7 +11,7 @@ export function getUser(username: string): Promise<AutheliaUser> {
 
 export function createUser(
     user: CreateUserInput
-): Promise<AutheliaUser> {
+): Promise<CreatedUser> {
     return request("/users", {
         method: "POST",
         body: JSON.stringify(user),

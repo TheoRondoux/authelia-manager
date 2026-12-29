@@ -17,6 +17,7 @@
     "label": "Language"
   },
   "common": {
+    "close": "Close",
     "cancel": "Cancel",
     "save": "Save",
     "saving": "Saving...",
@@ -41,6 +42,16 @@
     "addTitle": "Add a user",
     "editTitle": "Edit user",
     "password": "Password",
+    "regeneratePassword": "Regenerate password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "copyPassword": "Copy password",
+    "copyFailed": "Copy failed: select the password and copy it manually.",
+    "mail": {
+      "not_configured": "Account created, but no SMTP server is configured in Authelia. Share the password yourself.",
+      "no_email": "Account created without an email address: no mail sent. Share the password yourself.",
+      "failed": "Account created, but the email could not be sent. Share the password yourself."
+    },
     "empty": "No user created yet."
   },
   "rules": {

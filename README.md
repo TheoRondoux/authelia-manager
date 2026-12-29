@@ -11,7 +11,8 @@ Le projet repose sur un frontend React/Vite et une API Node.js servant de couche
 
 * 👤 Gestion des utilisateurs
 
-    * Création
+    * Création, avec un mot de passe temporaire généré automatiquement
+    * Mail de bienvenue via le serveur SMTP d'Authelia
     * Modification
     * Suppression
     * Gestion des groupes
@@ -266,6 +267,63 @@ users:
 ```
 
 Les anciens hashes compatibles avec Authelia peuvent continuer à être utilisés.
+
+---
+
+# 🎲 Mot de passe temporaire
+
+À l'ouverture de la fenêtre de création d'un utilisateur, un mot de passe est généré dans le navigateur : 10 caractères, dont un seul caractère spécial (`-` ou `*`), sans les caractères ambigus (`0`, `O`, `1`, `l`, `I`).
+
+Il est masqué par défaut et peut être affiché, copié, régénéré ou remplacé à la main. La copie demande un accès en HTTPS ou sur `localhost`.
+
+Il est « temporaire » par convention : il n'expire pas et rien n'oblige l'utilisateur à le changer.
+
+---
+
+# ✉️ Mail de bienvenue
+
+À la création d'un compte, le manager envoie à l'utilisateur :
+
+* son nom d'utilisateur et son mot de passe temporaire ;
+* l'adresse du portail, pour changer son mot de passe et configurer une clé d'accès ;
+* la liste des applications auxquelles ses groupes donnent accès.
+
+Le mail est en texte simple, en français ou en anglais selon la langue de l'interface. Le mot de passe y figure **en clair**.
+
+Si le mail ne part pas, le compte est tout de même créé et l'interface l'indique.
+
+## Configuration
+
+Les réglages sont lus dans le `configuration.yml` d'Authelia :
+
+```yaml
+notifier:
+  smtp:
+    address: submission://smtp.example.com:587
+    username: authelia@example.com
+    password: "mot-de-passe-smtp"
+    sender: "Authelia <authelia@example.com>"
+
+session:
+  cookies:
+    - domain: example.com
+      authelia_url: https://auth.example.com
+```
+
+Sans `authelia_url`, le mail ne contient pas l'adresse du portail. Avec plusieurs cookies, la première `authelia_url` est utilisée.
+
+Les secrets fournis à Authelia par variables d'environnement doivent aussi être fournis au conteneur du manager : `AUTHELIA_NOTIFIER_SMTP_PASSWORD` (ou `_FILE`) et `AUTHELIA_NOTIFIER_SMTP_USERNAME` (ou `_FILE`). Les templates `{{ ... }}` et `tls.certificates_directory` ne sont pas pris en charge.
+
+Le conteneur du manager doit pouvoir joindre le serveur SMTP.
+
+## Liste des applications
+
+Elle est déduite de `access_control` : la première règle qui correspond l'emporte, sinon `default_policy`. N'y figurent pas :
+
+* les règles limitées par `resources`, `networks`, `methods` ou `query` ;
+* les règles `domain_regex` ;
+* les domaines absents des règles ;
+* les clients OIDC sans règle d'accès.
 
 ---
 

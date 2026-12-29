@@ -9,6 +9,7 @@ import {
 } from "./config.js";
 
 import { hashPassword } from "./password.js";
+import type { SmtpConfig } from "./mail.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -21,6 +22,10 @@ type RawUser = {
 
 type UsersDatabase = {
     users: Record<string, RawUser>;
+};
+
+type SessionCookie = {
+    authelia_url?: string;
 };
 
 type Configuration = {
@@ -36,6 +41,15 @@ type Configuration = {
     };
 
     webauthn?: WebAuthnConfig;
+
+    notifier?: {
+        smtp?: SmtpConfig;
+    };
+
+    session?: {
+        // Authelia attend une liste, mais un objet seul est aussi lu.
+        cookies?: SessionCookie | SessionCookie[];
+    };
 };
 
 export type AccessRule = {

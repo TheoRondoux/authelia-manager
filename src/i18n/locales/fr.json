@@ -17,6 +17,7 @@
     "label": "Langue"
   },
   "common": {
+    "close": "Fermer",
     "cancel": "Annuler",
     "save": "Enregistrer",
     "saving": "Enregistrement...",
@@ -41,6 +42,16 @@
     "addTitle": "Ajouter un utilisateur",
     "editTitle": "Modifier l'utilisateur",
     "password": "Mot de passe",
+    "regeneratePassword": "Régénérer le mot de passe",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "copyPassword": "Copier le mot de passe",
+    "copyFailed": "Copie impossible : sélectionnez le mot de passe et copiez-le à la main.",
+    "mail": {
+      "not_configured": "Compte créé, mais aucun serveur SMTP n'est configuré dans Authelia. Transmettez le mot de passe vous-même.",
+      "no_email": "Compte créé sans adresse email : aucun mail envoyé. Transmettez le mot de passe vous-même.",
+      "failed": "Compte créé, mais le mail n'a pas pu être envoyé. Transmettez le mot de passe vous-même."
+    },
     "empty": "Aucun utilisateur créé."
   },
   "rules": {

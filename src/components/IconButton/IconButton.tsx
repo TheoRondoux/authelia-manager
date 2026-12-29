@@ -5,9 +5,10 @@ interface IconButtonProps {
     variant?: 'default' | 'danger';
     icon?: React.ReactNode;
     disabled?: boolean;
+    label?: string;
 }
 
-const IconButton = ({ onClick, variant = 'default', icon, disabled = false }: IconButtonProps) => {
+const IconButton = ({ onClick, variant = 'default', icon, disabled = false, label }: IconButtonProps) => {
 
     let variantStyle = '';
     switch (variant) {
@@ -21,6 +22,9 @@ const IconButton = ({ onClick, variant = 'default', icon, disabled = false }: Ic
 
     return (
         <button
+            type="button"
+            title={label}
+            aria-label={label}
             onClick={() => onClick()}
             className={`text-sm rounded-lg p-2 ${variantStyle} transition-colors ease-in-out duration-300 hover:cursor-pointer size-fit`}
             disabled={disabled}
