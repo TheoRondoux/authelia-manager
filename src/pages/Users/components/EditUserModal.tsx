@@ -21,6 +21,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
     const [isSaving, setIsSaving] = React.useState(false);
     const [newGroup, setNewGroup] = React.useState('');
     const [isAddingGroup, setIsAddingGroup] = React.useState(false);
+    const [error, setError] = React.useState<string | null>(null);
 
     const handleClose = () => {
         if (!isSaving) {
@@ -39,9 +40,12 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
                 if (updateUserList) {
                     updateUserList();
                 }
+                setError(null);
                 handleClose();
             }
-        ).finally(() => {
+        ).catch((reason: Error) => {
+            setError(reason.message);
+        }).finally(() => {
             setIsSaving(false);
         });
     }
@@ -52,6 +56,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
             setEmail(user.email);
             setDisplayname(user.displayname);
             setGroups(user.groups);
+            setError(null);
         }
     }, [user]);
 
@@ -65,7 +70,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
             <div className={'w-80'}>
                 <div className={'flex flex-col gap-4'}>
                     <h2 className={'text-2xl font-semibold'}>{t('users.editTitle')}</h2>
-                    <Input label={t('common.username')} value={username} onChange={(e) => setUsername(e.target.value)} />
+                    <Input label={t('common.username')} value={username} disabled />
                     <Input label={t('common.email')} value={email} onChange={(e) => setEmail(e.target.value)} />
                     <Input label={t('common.displayName')} value={displayname} onChange={(e) => setDisplayname(e.target.value)} />
                     <div>
@@ -108,6 +113,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
                         </div>
                     </div>
                 </div>
+                {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                 <div className={'flex gap-2 pt-4'}>
                     <Button
                         onClick={onClose}

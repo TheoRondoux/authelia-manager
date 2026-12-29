@@ -27,6 +27,8 @@ RUN npm ci --omit=dev
 
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/dist-server ./dist-server
+# Seul fichier de l'application modifiable si le conteneur ne tourne pas en root.
+RUN chown node:node dist-server/config.json
 
 EXPOSE 3001
 

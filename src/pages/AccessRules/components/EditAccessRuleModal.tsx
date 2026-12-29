@@ -1,8 +1,9 @@
 import React, {useEffect} from "react";
-import type {AccessRule} from "../../../api/types.ts";
+import type {AccessRule, Subject} from "../../../api/types.ts";
 import {Button, IconButton, Input, Loader, Modal} from "../../../components";
 import {IconCheck, IconMinus, IconPlus, IconX} from "@tabler/icons-react";
 import {useI18n} from "../../../i18n/useI18n.ts";
+import {domainLabel, parseDomains, subjectLabel, toSubjects} from "../../../utils/rules.ts";
 import {updateAccessRule} from "../../../api/authelia/access-rules.ts";
 
 const POLICIES = ["bypass", "one_factor", "two_factor", "deny"];
@@ -19,10 +20,11 @@ export const EditAccessRuleModal: React.FC<EditAccessRuleModalProps> = ({isOpen,
     const {t} = useI18n();
     const [domain, setDomain] = React.useState('');
     const [policy, setPolicy] = React.useState(POLICIES[0]);
-    const [subjects, setSubjects] = React.useState<string[]>([]);
+    const [subjects, setSubjects] = React.useState<Subject[]>([]);
     const [isSaving, setIsSaving] = React.useState(false);
     const [newSubject, setNewSubject] = React.useState('');
     const [isAddingSubject, setIsAddingSubject] = React.useState(false);
+    const [error, setError] = React.useState<string | null>(null);
 
     const handleClose = () => {
         if (!isSaving) {
@@ -37,14 +39,17 @@ export const EditAccessRuleModal: React.FC<EditAccessRuleModalProps> = ({isOpen,
 
         setIsSaving(true);
         updateAccessRule(ruleIndex, {
-            domain,
+            domain: parseDomains(domain),
             policy,
             ...(subjects.length > 0 ? {subject: subjects} : {}),
         }).then(() => {
             if (updateAccessRuleList) {
                 updateAccessRuleList();
             }
+            setError(null);
             handleClose();
+        }).catch((reason: Error) => {
+            setError(reason.message);
         }).finally(() => {
             setIsSaving(false);
         });
@@ -52,9 +57,10 @@ export const EditAccessRuleModal: React.FC<EditAccessRuleModalProps> = ({isOpen,
 
     useEffect(() => {
         if (rule) {
-            setDomain(rule.domain);
+            setDomain(domainLabel(rule.domain));
+            setError(null);
             setPolicy(rule.policy);
-            setSubjects(rule.subject ?? []);
+            setSubjects(toSubjects(rule.subject));
         }
     }, [rule]);
 
@@ -87,7 +93,7 @@ export const EditAccessRuleModal: React.FC<EditAccessRuleModalProps> = ({isOpen,
                             {subjects.map((subject, index) => (
                                 <div key={index} className={'flex items-center gap-2 mt-2'}>
                                     <span className={'flex items-center gap-2 py-1 px-2 border border-gray-200 rounded-lg text-xs'}>
-                                        {subject}
+                                        {subjectLabel(subject)}
                                         <IconButton onClick={() => {
                                             setSubjects(subjects.filter((_, i) => i !== index));
                                         }} icon={<IconMinus size={12} />} variant="danger" />
@@ -122,6 +128,7 @@ export const EditAccessRuleModal: React.FC<EditAccessRuleModalProps> = ({isOpen,
                         </div>
                     </div>
                 </div>
+                {error && <p role="alert" className="pt-2 text-sm text-red-600">{error}</p>}
                 <div className={'flex gap-2 pt-4'}>
                     <Button
                         onClick={onClose}

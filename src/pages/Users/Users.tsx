@@ -12,6 +12,7 @@ const Users = () => {
 
     const [users, setUsers] = useState<AutheliaUser[]>([]);
     const [searchValue, setSearchValue] = useState<string>('');
+    const [error, setError] = useState<string | null>(null);
 
     const [openEditModal, setOpenEditModal] = useState<boolean>(false);
     const [selectedUser, setSelectedUser] = useState<AutheliaUser | null>(null);
@@ -26,8 +27,9 @@ const Users = () => {
 
     const handleDeleteUser = (user: AutheliaUser) => {
         deleteUser(user.username).then(() => {
+            setError(null);
             fetchUsers();
-        });
+        }).catch((reason: Error) => setError(reason.message));
     }
 
     useEffect(() => {
@@ -59,6 +61,7 @@ const Users = () => {
                         </Button>
                     </div>
                 </div>
+                {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                 <div className={'flex flex-col border border-gray-200 rounded-2xl shadow-md'}>
                     {
                         users.filter((user) => user.displayname.toLowerCase().includes(searchValue.toLowerCase()) || user.username.toLowerCase().includes(searchValue.toLowerCase()) || user.email.toLowerCase().includes(searchValue.toLowerCase())).map((user) => (

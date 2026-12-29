@@ -148,6 +148,10 @@ services:
   authelia-manager:
     image: ghcr.io/theorondoux/authelia-manager:latest
     container_name: authelia-manager
+    environment:
+      # Obligatoire, voir « Protection de l'API »
+      - PROXY_SECRET=${AUTHELIA_MANAGER_PROXY_SECRET}
+      - ADMIN_GROUP=admins
     volumes:
       # Configuration Authelia
       - ./config:/authelia-config
@@ -169,7 +173,70 @@ networks:
 
 ---
 
+# 🛡️ Protection de l'API
+
+En production (`NODE_ENV=production`, le cas de l'image Docker), l'API refuse toute requête qui ne remplit pas ces deux conditions :
+
+* l'en-tête `X-Proxy-Secret` correspond à `PROXY_SECRET` (ou au contenu de `PROXY_SECRET_FILE`) ;
+* l'en-tête `Remote-Groups` contient le groupe `ADMIN_GROUP` (`admins` par défaut).
+
+Sans `PROXY_SECRET`, **toutes les requêtes à l'API sont refusées**. Seul `/api/health` reste ouvert.
+
+Générez le secret, puis placez-le dans le fichier `.env` du Docker Compose (`AUTHELIA_MANAGER_PROXY_SECRET=...`) :
+
+```bash
+openssl rand -hex 32
+```
+
+Le reverse proxy doit ajouter ce secret et transmettre les groupes renvoyés par Authelia. Exemple Nginx (onglet *Advanced* de Nginx Proxy Manager), à intégrer au `location` qui contient déjà votre `auth_request` :
+
+```nginx
+auth_request_set $groups $upstream_http_remote_groups;
+proxy_set_header Remote-Groups $groups;
+proxy_set_header X-Proxy-Secret "le-secret-généré";
+```
+
+`proxy_set_header` remplace la valeur envoyée par le navigateur : un utilisateur ne peut donc pas choisir ses groupes.
+
+Les requêtes qui modifient quelque chose doivent aussi être en `Content-Type: application/json` et venir de la même origine (protection CSRF).
+
+---
+
 # 🔄 Rechargement d'Authelia
+
+## Sans socket Docker (recommandé)
+
+Le manager dépose une demande dans un dossier ; un service systemd de l'hôte valide la configuration et redémarre Authelia. Le conteneur n'a plus besoin du socket Docker ni de tourner en root.
+
+Sur l'hôte, depuis ce dépôt (`reload-authelia.sh` doit déjà exister, voir plus bas) :
+
+```bash
+sudo install -d -o 1000 -g 1000 /var/lib/authelia-manager/request
+sudo install -d /var/lib/authelia-manager/result
+sudo install -m 755 scripts/host/authelia-manager-reload.sh /usr/local/bin/
+sudo install -m 644 scripts/host/authelia-manager-reload.path scripts/host/authelia-manager-reload.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now authelia-manager-reload.path
+```
+
+Puis dans le Docker Compose du manager, remplacez les montages du script et du socket :
+
+```yaml
+    user: "1000:1000"
+    environment:
+      - RELOAD_REQUEST_DIR=/reload/request
+      - RELOAD_RESULT_DIR=/reload/result
+    volumes:
+      - ./config:/authelia-config
+      - /var/lib/authelia-manager/request:/reload/request
+      - /var/lib/authelia-manager/result:/reload/result:ro
+```
+
+L'utilisateur `1000` doit pouvoir écrire dans le dossier de configuration et ses fichiers. Authelia doit toujours pouvoir les lire.
+
+Sans ces deux variables, le manager exécute le script lui-même avec le socket Docker, comme décrit ci-dessous.
+
+## Avec le socket Docker
 
 Le manager utilise un script présent sur l'hôte :
 
@@ -363,6 +430,22 @@ Le manager utilise un objet indexé par nom d'utilisateur.
 
 ---
 
+# 💾 Écriture des fichiers
+
+Avant chaque modification, l'ancien fichier est copié en `.bak` (une seule version). Les commentaires sont conservés et le fichier est remplacé d'un seul coup. Les sauvegardes contiennent les mêmes secrets que les originaux.
+
+Les secrets des clients OIDC sont enregistrés sous forme d'empreinte PBKDF2-SHA512 (en clair avec `$plaintext$` pour `client_secret_jwt`) et ne sont jamais renvoyés au navigateur. Gardez le secret au moment de le saisir.
+
+---
+
+# 🧪 Tests
+
+```bash
+npm test
+```
+
+---
+
 # 🔐 Règles d'accès
 
 Le manager permet également de modifier :
@@ -380,7 +463,7 @@ access_control:
 
 Les opérations disponibles sont :
 
-* création d'une règle ;
+* création d'une règle, placée avant la règle plus générale qui la masquerait ;
 * modification d'une règle ;
 * suppression d'une règle.
 

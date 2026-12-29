@@ -25,6 +25,7 @@ const Passkeys = () => {
 
     const [webauthnConfig, setWebauthnConfig] = useState<WebAuthnConfig | null>(null);
     const [updating, setUpdating] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const fetchWebAuthnConfig = () => {
         getWebAuthnConfig().then((config) => {
@@ -38,9 +39,10 @@ const Passkeys = () => {
                 disable: false
             }
             setWebauthnConfig(defaultConfig);
+            setError(null);
             updateWebAuthnConfig(defaultConfig)
                 .catch((error) => {
-                    console.error("Erreur lors de la mise à jour de la configuration WebAuthn :", error);
+                    setError(error.message);
                 });
             return;
         }
@@ -48,9 +50,10 @@ const Passkeys = () => {
         const newConfig = { ...webauthnConfig, disable: !webauthnConfig?.disable };
         setWebauthnConfig(newConfig);
         setUpdating(true);
+        setError(null);
         updateWebAuthnConfig(newConfig)
             .catch((error) => {
-                console.error("Erreur lors de la mise à jour de la configuration WebAuthn :", error);
+                setError(error.message);
             })
             .finally(() => {
                 setUpdating(false);
@@ -60,9 +63,10 @@ const Passkeys = () => {
     const handleSaveWebAuthnConfig = () => {
         if (webauthnConfig) {
             setUpdating(true);
+            setError(null);
             updateWebAuthnConfig(webauthnConfig)
                 .catch((error) => {
-                    console.error("Erreur lors de la mise à jour de la configuration WebAuthn :", error);
+                    setError(error.message);
                 })
                 .finally(() => {
                     setUpdating(false);
@@ -80,6 +84,7 @@ const Passkeys = () => {
                 <h1 className={'text-4xl font-semibold'}>Passkeys</h1>
                 <p className={'text-gray-500'}>{t('passkeys.subtitle')}</p>
             </div>
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             <div className={'flex flex-col gap-2'}>
                 {webauthnConfig &&
                     <div className={'flex flex-col gap-2 p-4 border border-gray-200 rounded-xl shadow-md'}>

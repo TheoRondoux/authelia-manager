@@ -2,6 +2,7 @@ import React, {useEffect} from "react";
 import {Button, IconButton, Input, Loader, Modal} from "../../../components";
 import {IconCheck, IconMinus, IconPlus, IconX} from "@tabler/icons-react";
 import {useI18n} from "../../../i18n/useI18n.ts";
+import {parseDomains} from "../../../utils/rules.ts";
 import {createAccessRule} from "../../../api/authelia/access-rules.ts";
 
 const POLICIES = ["bypass", "one_factor", "two_factor", "deny"];
@@ -20,6 +21,7 @@ export const AddAccessRuleModal: React.FC<AddAccessRuleModalProps> = ({isOpen, o
     const [isSaving, setIsSaving] = React.useState(false);
     const [newSubject, setNewSubject] = React.useState('');
     const [isAddingSubject, setIsAddingSubject] = React.useState(false);
+    const [error, setError] = React.useState<string | null>(null);
 
     const handleClose = () => {
         if (!isSaving) {
@@ -30,14 +32,17 @@ export const AddAccessRuleModal: React.FC<AddAccessRuleModalProps> = ({isOpen, o
     const handleSave = () => {
         setIsSaving(true);
         createAccessRule({
-            domain,
+            domain: parseDomains(domain),
             policy,
             ...(subjects.length > 0 ? {subject: subjects} : {}),
         }).then(() => {
             if (updateAccessRuleList) {
                 updateAccessRuleList();
             }
+            setError(null);
             handleClose();
+        }).catch((reason: Error) => {
+            setError(reason.message);
         }).finally(() => {
             setIsSaving(false);
         });
@@ -50,6 +55,7 @@ export const AddAccessRuleModal: React.FC<AddAccessRuleModalProps> = ({isOpen, o
             setSubjects([]);
             setNewSubject('');
             setIsAddingSubject(false);
+            setError(null);
         }
     }, [isOpen]);
 
@@ -112,6 +118,7 @@ export const AddAccessRuleModal: React.FC<AddAccessRuleModalProps> = ({isOpen, o
                         </div>
                     </div>
                 </div>
+                {error && <p role="alert" className="pt-2 text-sm text-red-600">{error}</p>}
                 <div className={'flex justify-end gap-2 pt-4'}>
                     <Button
                         onClick={handleClose}

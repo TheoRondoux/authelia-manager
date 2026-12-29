@@ -26,6 +26,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
     const [mailProblem, setMailProblem] = React.useState<CreatedUser['mail'] | null>(null);
     const [newGroup, setNewGroup] = React.useState('');
     const [isAddingGroup, setIsAddingGroup] = React.useState(false);
+    const [error, setError] = React.useState<string | null>(null);
 
     const handleClose = () => {
         if (!isSaving) {
@@ -58,6 +59,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
             return;
         }
         setIsSaving(true);
+        setError(null);
         createUser({
             username,
             password,
@@ -74,6 +76,8 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
             } else {
                 setMailProblem(mail);
             }
+        }).catch((reason: Error) => {
+            setError(reason.message);
         }).finally(() => {
             setIsSaving(false);
         });
@@ -83,6 +87,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
         if (isOpen) {
             setUsername('');
             setMailProblem(null);
+            setError(null);
             setPassword(generatePassword());
             setShowPassword(false);
             setCopyStatus('idle');
@@ -181,6 +186,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
                         {mailProblem.error && ` (${mailProblem.error})`}
                     </p>
                 )}
+                {error && <p role="alert" className="pt-2 text-sm text-red-600">{error}</p>}
                 <div className={'flex justify-end gap-2 pt-4'}>
                     <Button
                         onClick={handleClose}

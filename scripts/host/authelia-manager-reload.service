@@ -1,0 +1,6 @@
+[Unit]
+Description=Rechargement d'Authelia
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/authelia-manager-reload.sh
