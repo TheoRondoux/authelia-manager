@@ -1,0 +1,8 @@
+[Unit]
+Description=Demandes de rechargement d'Authelia
+
+[Path]
+PathChanged=/var/lib/authelia-manager/request/request
+
+[Install]
+WantedBy=multi-user.target

@@ -6,11 +6,13 @@ import {IconEdit, IconPlus, IconTrash, IconZoom} from "@tabler/icons-react";
 import {EditAccessRuleModal} from "./components/EditAccessRuleModal.tsx";
 import {AddAccessRuleModal} from "./components/AddAccessRuleModal.tsx";
 import {useI18n} from "../../i18n/useI18n.ts";
+import {domainLabel, subjectLabel, toSubjects} from "../../utils/rules.ts";
 
 const AccessRules = () => {
     const {t} = useI18n();
     const [accessRules, setAccessRules] = useState<AccessRule[]>([]);
     const [searchValue, setSearchValue] = useState<string>('');
+    const [error, setError] = useState<string | null>(null);
 
     const [openEditModal, setOpenEditModal] = useState<boolean>(false);
     const [selectedRule, setSelectedRule] = useState<AccessRule | null>(null);
@@ -26,8 +28,9 @@ const AccessRules = () => {
 
     const handleDeleteAccessRule = (index: number) => {
         deleteAccessRule(index).then(() => {
+            setError(null);
             fetchAccessRules();
-        });
+        }).catch((reason: Error) => setError(reason.message));
     }
 
     useEffect(() => {
@@ -59,22 +62,23 @@ const AccessRules = () => {
                         </Button>
                     </div>
                 </div>
+                {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                 <div className={'flex flex-col border border-gray-200 rounded-2xl shadow-md'}>
                     {
                         accessRules
                             .map((rule, index) => ({rule, index}))
-                            .filter(({rule}) => rule.domain.toLowerCase().includes(searchValue.toLowerCase()) || rule.policy.toLowerCase().includes(searchValue.toLowerCase()))
+                            .filter(({rule}) => domainLabel(rule.domain).toLowerCase().includes(searchValue.toLowerCase()) || rule.policy.toLowerCase().includes(searchValue.toLowerCase()))
                             .map(({rule, index}) => (
                                 <div key={index} className={'flex flex-col gap-3 not-last:border-b not-last:border-gray-200 p-4'}>
                                     <div className={'flex items-center justify-between'}>
                                         <div className={'flex flex-col gap-3'}>
                                             <div className={'flex flex-col gap-px'}>
-                                                <p className={'font-semibold'}>{rule.domain}</p>
+                                                <p className={'font-semibold'}>{domainLabel(rule.domain)}</p>
                                                 <p className={'text-gray-500'}>{t('rules.policyValue', {policy: rule.policy})}</p>
                                             </div>
                                             <div className={'flex gap-1'}>
-                                                {rule.subject?.map((item, subIndex) => (
-                                                    <Tag key={subIndex} text={item} variant={'secondary'} />
+                                                {toSubjects(rule.subject).map((item, subIndex) => (
+                                                    <Tag key={subIndex} text={subjectLabel(item)} variant={'secondary'} />
                                                 ))}
                                             </div>
                                         </div>

@@ -28,17 +28,15 @@ export type UpdateUserInput = {
     groups?: string[];
 };
 
+export type Subject = string | string[];
+
 export type AccessRule = {
-    domain: string;
+    domain: string | string[];
     policy: string;
-    subject?: string[];
+    subject?: string | Subject[];
 };
 
-export type CreateAccessRuleInput = {
-    domain: string;
-    policy: string;
-    subject?: string[];
-};
+export type CreateAccessRuleInput = AccessRule;
 
 export type AutheliaConfig = {
     default_policy: string;
@@ -48,7 +46,9 @@ export type AutheliaConfig = {
 export type OidcClient = {
     client_id: string;
     client_name: string;
+    // Envoyé pour définir un secret, jamais renvoyé par le serveur.
     client_secret?: string;
+    has_client_secret?: boolean;
     public: boolean;
     authorization_policy: string;
     require_pkce: boolean;

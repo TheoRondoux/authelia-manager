@@ -14,7 +14,6 @@ import {
     createAccessRule,
     updateAccessRule,
     deleteAccessRule,
-    reloadAuthelia,
     getOidcClients,
     createOidcClient,
     updateOidcClient,
@@ -26,7 +25,11 @@ import {
     readConfig,
     writeConfig,
 } from "./config.js";
+import { HttpError } from "./errors.js";
 import { sendAccountCreatedMail } from "./mail.js";
+import { reloadAuthelia } from "./reload.js";
+import { isSecurityConfigured, rejectRequest } from "./security.js";
+import * as validate from "./validate.js";
 
 const PORT = Number(process.env.PORT ?? 3001);
 
@@ -37,6 +40,17 @@ const __dirname = path.dirname(__filename);
 // /app/dist-server/index.js
 // /app/dist
 const DIST_DIR = path.resolve(__dirname, "../dist");
+
+const MAX_BODY = 1024 * 1024;
+
+// Les fichiers sont lus puis réécrits en entier : une écriture à la fois.
+let queue: Promise<unknown> = Promise.resolve();
+
+function oneAtATime(task: () => Promise<void>): Promise<void> {
+    const result = queue.then(task);
+    queue = result.catch(() => {});
+    return result;
+}
 
 const server = http.createServer(async (req, res) => {
     try {
@@ -55,7 +69,24 @@ const server = http.createServer(async (req, res) => {
          */
 
         if (pathname.startsWith("/api/")) {
-            await handleApi(req, res, method, pathname);
+            const refusal = rejectRequest(req);
+
+            if (refusal) {
+                console.warn(`Requête refusée (${method} ${pathname}) : ${refusal}`);
+                sendError(res, 403, refusal);
+                return;
+            }
+
+            if (method === "GET") {
+                await handleApi(req, res, method, pathname);
+                return;
+            }
+
+            // Le corps est lu avant d'attendre son tour : un client lent ne
+            // bloque pas les autres.
+            const body = await readJson(req);
+
+            await oneAtATime(() => handleApi(req, res, method, pathname, body));
             return;
         }
 
@@ -77,12 +108,12 @@ const server = http.createServer(async (req, res) => {
         console.error("Server error:", error);
 
         if (!res.headersSent) {
-            sendJson(res, 500, {
-                error:
-                    error instanceof Error
-                        ? error.message
-                        : "Internal server error",
-            });
+            // Les autres messages peuvent contenir des extraits des fichiers.
+            if (error instanceof HttpError) {
+                sendError(res, error.status, error.message);
+            } else {
+                sendError(res, 500, "Erreur interne, consultez les journaux du manager");
+            }
         }
     }
 });
@@ -97,7 +128,8 @@ async function handleApi(
     req: http.IncomingMessage,
     res: http.ServerResponse,
     method: string,
-    pathname: string
+    pathname: string,
+    body?: unknown
 ): Promise<void> {
     /*
      * GET /api/health
@@ -126,22 +158,15 @@ async function handleApi(
         }
 
         if (method === "POST") {
-            const body = await readJson(req);
+            const account = validate.newUser(body);
 
-            const user = await createUser(body.username, {
-                password: body.password,
-                displayname: body.displayname,
-                email: body.email,
-                groups: body.groups,
+            const user = await createUser(account.username, {
+                password: account.password,
+                displayname: account.displayname,
+                email: account.email,
+                groups: account.groups,
             });
-            const mail = await sendAccountCreatedMail({
-                username: body.username,
-                password: body.password,
-                displayname: body.displayname,
-                email: body.email,
-                groups: body.groups,
-                language: body.language,
-            });
+            const mail = await sendAccountCreatedMail(account);
 
             sendJson(res, 201, { ...user, mail });
             return;
@@ -166,39 +191,17 @@ async function handleApi(
         const username = decodeURIComponent(userMatch[1]);
 
         if (method === "GET") {
-            const user = await getUser(username);
-
-            if (!user) {
-                sendJson(res, 404, {
-                    error: "User not found",
-                });
-
-                return;
-            }
-
-            sendJson(res, 200, user);
+            sendJson(res, 200, await getUser(username));
             return;
         }
 
         if (method === "PUT") {
-            const body = await readJson(req);
-
-            const user = await updateUser(username, body);
-
-            if (!user) {
-                sendJson(res, 404, {
-                    error: "User not found",
-                });
-
-                return;
-            }
-
-            sendJson(res, 200, user);
+            sendJson(res, 200, await updateUser(username, validate.userUpdate(body)));
             return;
         }
 
         if (method === "DELETE") {
-            const deleted = await deleteUser(username);
+            await deleteUser(username);
 
             sendJson(res, 200, {
                 success: true,
@@ -250,15 +253,7 @@ async function handleApi(
         }
 
         if (method === "POST") {
-            const body = await readJson(req);
-
-            const rule = await createAccessRule({
-                domain: body.domain,
-                policy: body.policy,
-                ...(body.subject !== undefined
-                    ? { subject: body.subject }
-                    : {}),
-            });
+            const rule = await createAccessRule(validate.accessRule(body));
 
             sendJson(res, 201, rule);
             return;
@@ -283,15 +278,7 @@ async function handleApi(
         const index = Number(ruleMatch[1]);
 
         if (method === "PUT") {
-            const body = await readJson(req);
-
-            const rule = await updateAccessRule(index, {
-                domain: body.domain,
-                policy: body.policy,
-                ...(body.subject !== undefined
-                    ? { subject: body.subject }
-                    : {}),
-            });
+            const rule = await updateAccessRule(index, validate.accessRule(body));
 
             sendJson(res, 200, rule);
             return;
@@ -341,34 +328,25 @@ async function handleApi(
      * ============================================================
      */
 
-    if (req.method === "GET" && req.url === "/api/authelia/config") {
+    if (method === "GET" && pathname === "/api/authelia/config") {
         const config = await readConfig();
 
         sendJson(res, 200, config);
         return;
     }
 
-    if (req.method === "PUT" && req.url === "/api/authelia/config") {
-        const body = await readJson(req);
-
-        if (
-            typeof body.configFolder !== "string" ||
-            typeof body.configFile !== "string" ||
-            typeof body.usersFile !== "string"
-        ) {
-            sendJson(res, 400, {
-                error: "Configuration Authelia invalide",
-            });
-            return;
-        }
-
+    if (method === "PUT" && pathname === "/api/authelia/config") {
         const config = await readConfig();
 
-        config.autheliaManager = {
-            configFolder: body.configFolder,
-            configFile: body.configFile,
-            usersFile: body.usersFile,
-        };
+        config.autheliaManager = validate.managerConfig(body);
+
+        const { configFolder, configFile, usersFile } = config.autheliaManager;
+
+        for (const file of [configFile, usersFile]) {
+            await fs.access(path.resolve(configFolder, file)).catch(() => {
+                throw new HttpError(400, `Fichier introuvable : ${path.join(configFolder, file)}`);
+            });
+        }
 
         await writeConfig(config);
 
@@ -376,77 +354,41 @@ async function handleApi(
         return;
     }
 
-
     /*
      * ============================================================
      * OIDC CLIENTS
      * ============================================================
      */
 
-    // GET OIDC clients
-    if (
-        req.method === "GET" &&
-        req.url === "/api/authelia/oidc/clients"
-    ) {
-        const clients = await getOidcClients();
+    if (pathname === "/api/authelia/oidc/clients") {
+        if (method === "GET") {
+            sendJson(res, 200, await getOidcClients());
+            return;
+        }
 
-        sendJson(res, 200, clients);
-        return;
+        if (method === "POST") {
+            sendJson(res, 201, await createOidcClient(validate.oidcClient(body)));
+            return;
+        }
     }
 
-// CREATE OIDC client
-    if (
-        req.method === "POST" &&
-        req.url === "/api/authelia/oidc/clients"
-    ) {
-        const body = await readJson(req);
-
-        const client = await createOidcClient(body);
-
-        sendJson(res, 201, client);
-        return;
-    }
-
-// UPDATE OIDC client
-    const updateMatch = req.url?.match(
+    const clientMatch = pathname.match(
         /^\/api\/authelia\/oidc\/clients\/([^/]+)$/
     );
 
-    if (
-        req.method === "PUT" &&
-        updateMatch
-    ) {
-        const clientId = decodeURIComponent(updateMatch[1]);
+    if (clientMatch) {
+        const clientId = decodeURIComponent(clientMatch[1]);
 
-        const body = await readJson(req);
+        if (method === "PUT") {
+            sendJson(res, 200, await updateOidcClient(clientId, validate.oidcClient(body)));
+            return;
+        }
 
-        const client = await updateOidcClient(
-            clientId,
-            body
-        );
-
-        sendJson(res, 200, client);
-        return;
-    }
-
-// DELETE OIDC client
-    const deleteMatch = req.url?.match(
-        /^\/api\/authelia\/oidc\/clients\/([^/]+)$/
-    );
-
-    if (
-        req.method === "DELETE" &&
-        deleteMatch
-    ) {
-        const clientId = decodeURIComponent(deleteMatch[1]);
-
-        await deleteOidcClient(clientId);
-
-        sendJson(res, 200, {
-            success: true,
-        });
-
-        return;
+        if (method === "DELETE") {
+            await deleteOidcClient(clientId);
+            sendJson(res, 200, { success: true });
+            return;
+        }
     }
 
     /*
@@ -456,8 +398,8 @@ async function handleApi(
      */
 
     if (
-        req.method === "GET" &&
-        req.url === "/api/authelia/webauthn"
+        method === "GET" &&
+        pathname === "/api/authelia/webauthn"
     ) {
         const webauthn = await getWebAuthnConfig();
 
@@ -466,12 +408,10 @@ async function handleApi(
     }
 
     if (
-        req.method === "PUT" &&
-        req.url === "/api/authelia/webauthn"
+        method === "PUT" &&
+        pathname === "/api/authelia/webauthn"
     ) {
-        const body = await readJson(req);
-
-        const webauthn = await updateWebAuthnConfig(body);
+        const webauthn = await updateWebAuthnConfig(validate.webAuthn(body));
 
         sendJson(res, 200, {
             success: true,
@@ -656,15 +596,27 @@ function getContentType(filePath: string): string {
 
 async function readJson(
     req: http.IncomingMessage
-): Promise<any> {
+): Promise<unknown> {
     const chunks: Buffer[] = [];
+    let size = 0;
 
     for await (const chunk of req) {
+        size += chunk.length;
+
+        // Le reste est lu puis ignoré, pour pouvoir répondre proprement.
+        if (size > MAX_BODY) {
+            continue;
+        }
+
         chunks.push(
             Buffer.isBuffer(chunk)
                 ? chunk
                 : Buffer.from(chunk)
         );
+    }
+
+    if (size > MAX_BODY) {
+        throw new HttpError(413, "Requête trop volumineuse");
     }
 
     const body = Buffer.concat(chunks).toString("utf8");
@@ -676,7 +628,7 @@ async function readJson(
     try {
         return JSON.parse(body);
     } catch {
-        throw new Error("Invalid JSON body");
+        throw new HttpError(400, "JSON invalide");
     }
 }
 
@@ -701,6 +653,10 @@ function sendJson(
     res.end(body);
 }
 
+function sendError(res: http.ServerResponse, status: number, message: string): void {
+    sendJson(res, status, { error: message, message });
+}
+
 function sendText(
     res: http.ServerResponse,
     statusCode: number,
@@ -722,4 +678,8 @@ function sendText(
 server.listen(PORT, "0.0.0.0", () => {
     console.log(`Authelia Manager listening on port ${PORT}`);
     console.log(`Frontend directory: ${DIST_DIR}`);
+
+    if (!isSecurityConfigured()) {
+        console.warn("PROXY_SECRET absent : toutes les requêtes à l'API seront refusées.");
+    }
 });

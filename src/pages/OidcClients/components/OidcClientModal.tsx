@@ -86,7 +86,7 @@ export const OidcClientModal = ({isOpen, client, onClose, onSaved}: OidcClientMo
         const oidcClient: OidcClient = {
             client_id: clientId.trim(),
             client_name: clientName.trim(),
-            ...(clientSecret.trim() ? {client_secret: clientSecret.trim()} : client?.client_secret ? {client_secret: client.client_secret} : {}),
+            ...(clientSecret.trim() ? {client_secret: clientSecret.trim()} : {}),
             public: isPublic,
             authorization_policy: authorizationPolicy,
             require_pkce: requirePkce,
@@ -141,7 +141,7 @@ export const OidcClientModal = ({isOpen, client, onClose, onSaved}: OidcClientMo
                             type="password"
                             value={clientSecret}
                             onChange={(event) => setClientSecret(event.target.value)}
-                            placeholder={client?.client_secret ? t('oidc.keepSecret') : ""}
+                            placeholder={client?.has_client_secret ? t('oidc.keepSecret') : ""}
                             autoComplete="new-password"
                         />
                         <div className="flex flex-col gap-1">

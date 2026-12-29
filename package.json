@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "build:server": "tsc -p tsconfig.server.json && cp server/config.json dist-server/config.json",
     "lint": "eslint .",
+    "test": "tsx --test tests/*.test.ts",
     "preview": "vite preview",
     "api": "tsx server/index.ts"
   },

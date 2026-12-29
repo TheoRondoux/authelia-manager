@@ -8,10 +8,12 @@ import {
     getUsersFile,
 } from "./config.js";
 
+import { HttpError } from "./errors.js";
+import { protectClientSecret } from "./oidc-secret.js";
 import { hashPassword } from "./password.js";
+import { insertRule } from "./rules.js";
+import { newClientId } from "./validate.js";
 import type { SmtpConfig } from "./mail.js";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 
 type RawUser = {
     password: string;
@@ -53,9 +55,9 @@ type Configuration = {
 };
 
 export type AccessRule = {
-    domain: string;
+    domain: string | string[];
     policy: string;
-    subject?: string[];
+    subject?: string | (string | string[])[];
 };
 
 export type OidcClient = {
@@ -138,8 +140,8 @@ export async function getUser(username: string) {
 
     const user = database.users?.[username];
 
-    if (!user) {
-        throw new Error("Utilisateur introuvable");
+    if (!user || !Object.hasOwn(database.users, username)) {
+        throw new HttpError(404, "Utilisateur introuvable");
     }
 
     return {
@@ -161,12 +163,8 @@ export async function createUser(
 ) {
     const database = await readUsers();
 
-    if (database.users?.[username]) {
-        throw new Error("Cet utilisateur existe déjà");
-    }
-
-    if (!username) {
-        throw new Error("Le nom d'utilisateur est obligatoire");
+    if (Object.hasOwn(database.users ?? {}, username)) {
+        throw new HttpError(409, "Cet utilisateur existe déjà");
     }
 
     const passwordHash = await hashPassword(user.password);
@@ -200,8 +198,8 @@ export async function updateUser(
 ) {
     const database = await readUsers();
 
-    if (!database.users?.[username]) {
-        throw new Error("Utilisateur introuvable");
+    if (!Object.hasOwn(database.users ?? {}, username)) {
+        throw new HttpError(404, "Utilisateur introuvable");
     }
 
     const currentUser = database.users[username];
@@ -232,8 +230,8 @@ export async function updateUser(
 export async function deleteUser(username: string) {
     const database = await readUsers();
 
-    if (!database.users?.[username]) {
-        throw new Error("Utilisateur introuvable");
+    if (!Object.hasOwn(database.users ?? {}, username)) {
+        throw new HttpError(404, "Utilisateur introuvable");
     }
 
     delete database.users[username];
@@ -259,33 +257,6 @@ export async function getGroups(): Promise<string[]> {
     return [...groups].sort();
 }
 
-export async function createGroup(name: string) {
-    const database = await readUsers();
-
-    const users = Object.values(database.users ?? {});
-
-    // Un groupe n'est pas un objet indépendant dans users_database.yml.
-    // Il est créé lorsqu'il est associé à un utilisateur.
-
-    return getGroups();
-}
-
-export async function deleteGroup(name: string) {
-    const database = await readUsers();
-
-    for (const user of Object.values(database.users ?? {})) {
-        user.groups = (user.groups ?? []).filter(
-            (group) => group !== name
-        );
-    }
-
-    const file = await getUsersFile();
-
-    await writeYaml(file, database);
-
-    return getGroups();
-}
-
 /* RULES */
 
 export async function getAccessRules() {
@@ -300,7 +271,7 @@ export async function createAccessRule(rule: AccessRule) {
     config.access_control ??= {};
     config.access_control.rules ??= [];
 
-    config.access_control.rules.push(rule);
+    insertRule(config.access_control.rules, rule);
 
     const file = await getConfigurationFile();
 
@@ -318,10 +289,18 @@ export async function updateAccessRule(
     const rules = config.access_control?.rules ?? [];
 
     if (!rules[index]) {
-        throw new Error("Règle introuvable");
+        throw new HttpError(404, "Règle introuvable");
     }
 
-    rules[index] = rule;
+    // Le formulaire ne gère que ces champs : les autres (resources, networks,
+    // methods, query…) sont conservés.
+    const preserved: Partial<AccessRule> = { ...rules[index] };
+
+    delete preserved.domain;
+    delete preserved.policy;
+    delete preserved.subject;
+
+    rules[index] = { ...preserved, ...rule };
 
     const file = await getConfigurationFile();
 
@@ -336,7 +315,7 @@ export async function deleteAccessRule(index: number) {
     const rules = config.access_control?.rules ?? [];
 
     if (!rules[index]) {
-        throw new Error("Règle introuvable");
+        throw new HttpError(404, "Règle introuvable");
     }
 
     rules.splice(index, 1);
@@ -346,32 +325,59 @@ export async function deleteAccessRule(index: number) {
     await writeYaml(file, config);
 }
 
-/* CONTAINER */
+/* OIDC CLIENTS */
 
-const execFileAsync = promisify(execFile);
+const OIDC_FORM_FIELDS = new Set([
+    "client_id",
+    "client_name",
+    "client_secret",
+    "public",
+    "authorization_policy",
+    "require_pkce",
+    "pkce_challenge_method",
+    "redirect_uris",
+    "scopes",
+    "response_types",
+    "grant_types",
+    "access_token_signed_response_alg",
+    "userinfo_signed_response_alg",
+    "token_endpoint_auth_method",
+]);
 
-const RELOAD_SCRIPT = "/usr/local/bin/reload-authelia.sh";
+// Le secret (ou son empreinte) ne quitte jamais le serveur.
+function publicClient({ client_secret, ...client }: OidcClient) {
+    return { ...client, has_client_secret: !!client_secret };
+}
 
-export async function reloadAuthelia() {
-    await execFileAsync(RELOAD_SCRIPT);
+async function withProtectedSecret(client: OidcClient): Promise<OidcClient> {
+    const { client_secret, ...rest } = client;
+
+    if (client.public) {
+        return rest;
+    }
+
+    if (!client_secret) {
+        throw new HttpError(400, "Un secret est obligatoire pour un client confidentiel");
+    }
 
     return {
-        success: true,
-        message: "Authelia redémarré",
+        ...rest,
+        client_secret: await protectClientSecret(
+            client_secret,
+            client.token_endpoint_auth_method
+        ),
     };
 }
 
-/* OIDC CLIENTS */
-
-export async function getOidcClients(): Promise<OidcClient[]> {
+export async function getOidcClients() {
     const config = await readConfiguration();
 
-    return config.identity_providers?.oidc?.clients ?? [];
+    return (config.identity_providers?.oidc?.clients ?? []).map(publicClient);
 }
 
-export async function createOidcClient(
-    client: OidcClient
-): Promise<OidcClient> {
+export async function createOidcClient(client: OidcClient) {
+    newClientId(client.client_id);
+
     const config = await readConfiguration();
 
     config.identity_providers ??= {};
@@ -381,30 +387,19 @@ export async function createOidcClient(
     const clients = config.identity_providers.oidc.clients;
 
     if (clients.some((c) => c.client_id === client.client_id)) {
-        throw new Error("Ce client OIDC existe déjà");
+        throw new HttpError(409, "Ce client OIDC existe déjà");
     }
 
-    if (!client.client_id) {
-        throw new Error("Le client_id est obligatoire");
-    }
+    const created = await withProtectedSecret(client);
 
-    if (!client.client_name) {
-        throw new Error("Le client_name est obligatoire");
-    }
+    clients.push(created);
 
-    clients.push(client);
+    await writeYaml(await getConfigurationFile(), config);
 
-    const file = await getConfigurationFile();
-
-    await writeYaml(file, config);
-
-    return client;
+    return publicClient(created);
 }
 
-export async function updateOidcClient(
-    clientId: string,
-    client: OidcClient
-): Promise<OidcClient> {
+export async function updateOidcClient(clientId: string, client: OidcClient) {
     const config = await readConfiguration();
 
     const clients =
@@ -415,22 +410,32 @@ export async function updateOidcClient(
     );
 
     if (index === -1) {
-        throw new Error("Client OIDC introuvable");
+        throw new HttpError(404, "Client OIDC introuvable");
     }
 
     if (client.client_id !== clientId) {
-        throw new Error(
-            "Le client_id ne peut pas être modifié"
-        );
+        throw new HttpError(400, "Le client_id ne peut pas être modifié");
     }
 
-    clients[index] = client;
+    // Les champs gérés par le formulaire sont remplacés (ou retirés s'ils sont
+    // vides) ; les autres (consent_mode, claims_policy…) sont conservés.
+    const preserved = Object.fromEntries(
+        Object.entries(clients[index]).filter(
+            ([key]) => !OIDC_FORM_FIELDS.has(key)
+        )
+    );
 
-    const file = await getConfigurationFile();
+    // Sans nouveau secret, on garde l'actuel.
+    const updated = await withProtectedSecret({
+        client_secret: clients[index].client_secret,
+        ...client,
+    });
 
-    await writeYaml(file, config);
+    clients[index] = { ...preserved, ...updated };
 
-    return client;
+    await writeYaml(await getConfigurationFile(), config);
+
+    return publicClient(clients[index]);
 }
 
 export async function deleteOidcClient(
@@ -446,14 +451,12 @@ export async function deleteOidcClient(
     );
 
     if (index === -1) {
-        throw new Error("Client OIDC introuvable");
+        throw new HttpError(404, "Client OIDC introuvable");
     }
 
     clients.splice(index, 1);
 
-    const file = await getConfigurationFile();
-
-    await writeYaml(file, config);
+    await writeYaml(await getConfigurationFile(), config);
 }
 
 /* WEBAUTHN CONFIGURATION */
@@ -468,11 +471,12 @@ export async function updateWebAuthnConfig(
 ): Promise<WebAuthnConfig> {
     const config = await readConfiguration();
 
-    config.webauthn = webauthn;
+    // Les réglages absents de la requête sont conservés.
+    config.webauthn = { ...config.webauthn, ...webauthn };
 
     const file = await getConfigurationFile();
 
     await writeYaml(file, config);
 
-    return webauthn;
+    return config.webauthn;
 }

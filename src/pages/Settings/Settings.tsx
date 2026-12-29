@@ -8,6 +8,7 @@ const Settings = () => {
     const {t} = useI18n();
 
     const [managerConfig, setManagerConfig] = useState<AppConfig | null>(null);
+    const [error, setError] = useState<string | null>(null);
 
     const fetchManagerConfig = () => {
         getConfig()
@@ -23,10 +24,11 @@ const Settings = () => {
         if (managerConfig) {
             updateAutheliaManagerConfig(managerConfig.autheliaManager)
                 .then((updatedConfig) => {
+                    setError(null);
                     setManagerConfig(prev => prev ? { ...prev, autheliaManager: updatedConfig } : null);
                 })
                 .catch((error) => {
-                    console.error("Erreur lors de la mise à jour de la configuration :", error);
+                    setError(error.message);
                 });
         }
     }
@@ -124,6 +126,7 @@ const Settings = () => {
                         <p className={'text-sm text-gray-500'}>{t('settings.usersFileDesc')}</p>
                     </div>
                 </div>
+                {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                 <div className={'w-fit'}>
                     <Button
                         startSlot={<IconDeviceFloppy size={20} />}

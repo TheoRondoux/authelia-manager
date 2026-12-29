@@ -79,7 +79,7 @@
     "addTitle": "Add an OIDC client",
     "clientId": "Client ID",
     "clientName": "Client name",
-    "clientSecret": "Client secret (optional)",
+    "clientSecret": "Client secret",
     "keepSecret": "Leave empty to keep the secret",
     "authPolicy": "Authorization policy",
     "publicClient": "Public client",
