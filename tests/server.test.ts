@@ -8,7 +8,7 @@ import { after, before, test } from "node:test";
 import YAML from "yaml";
 
 import { insertRule } from "../server/rules.js";
-import { updateYaml } from "../server/yaml.js";
+import { updateYaml, writeYaml } from "../server/yaml.js";
 
 const PORT = 38917;
 const HEADERS = {
@@ -129,7 +129,6 @@ test("l'édition d'une règle conserve ses autres réglages et les commentaires"
     assert.deepEqual(YAML.parse(content).access_control.rules, [
         { domain: "*.example.com", policy: "two_factor", resources: ["^/admin"] },
     ]);
-    await fs.access(path.join(folder, "configuration.yml.bak"));
 });
 
 test("le secret OIDC est haché, jamais renvoyé, et les champs inconnus conservés", async () => {
@@ -173,4 +172,27 @@ test("les commentaires restent attachés quand un élément est inséré", () =>
     const result = updateYaml("list:\n  # premier\n  - a\n  # second\n  - b\n", { list: ["a", "x", "b"] });
 
     assert.equal(result, "list:\n  # premier\n  - a\n  - x\n  # second\n  - b\n");
+});
+
+test("garde les 10 dernières sauvegardes, sans en créer si rien ne change", async () => {
+    const directory = await fs.mkdtemp(path.join(folder, "history-"));
+    const file = path.join(directory, "c.yml");
+    const backups = async () =>
+        (await fs.readdir(directory)).filter((name) => name.endsWith(".bak")).sort();
+
+    await fs.writeFile(file, "value: 0\n");
+    await writeYaml(file, { value: 0 });
+    assert.equal((await backups()).length, 0);
+
+    for (let value = 1; value <= 12; value++) {
+        await writeYaml(file, { value });
+        await new Promise((resolve) => setTimeout(resolve, 2));
+    }
+
+    const copies = await backups();
+    const read = async (name: string) => YAML.parse(await fs.readFile(path.join(directory, name), "utf8")).value;
+
+    assert.equal(copies.length, 10);
+    assert.equal(await read(copies[0]), 2);
+    assert.equal(await read(copies[9]), 11);
 });

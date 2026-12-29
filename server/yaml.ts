@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
+import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import YAML, { isMap, isNode, isScalar, isSeq, type Document } from "yaml";
 
@@ -102,15 +103,46 @@ export function updateYaml(content: string, data: unknown): string {
     return doc.toString({ indent: 2, lineWidth: 0 });
 }
 
-/** Sauvegarde l'ancien fichier en `.bak`, puis le remplace d'un seul coup. */
+const BACKUPS = 10;
+
+/** Copie le fichier en `<nom>.<date>.bak` et ne garde que les plus récentes. */
+async function backup(file: string, mode: number): Promise<void> {
+    const date = new Date().toISOString().replaceAll(":", "-");
+    const copy = `${file}.${date}.bak`;
+
+    await fs.copyFile(file, copy);
+    await fs.chmod(copy, mode);
+
+    const folder = path.dirname(file);
+    const prefix = `${path.basename(file)}.`;
+    // La date au format ISO se trie dans l'ordre chronologique.
+    const copies = (await fs.readdir(folder))
+        .filter(
+            (name) =>
+                name.startsWith(prefix) &&
+                /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d{3}Z\.bak$/.test(name.slice(prefix.length))
+        )
+        .sort();
+
+    for (const name of copies.slice(0, -BACKUPS)) {
+        await fs.rm(path.join(folder, name), { force: true });
+    }
+}
+
+/** Sauvegarde l'ancien fichier, puis le remplace d'un seul coup. */
 export async function writeYaml(file: string, data: unknown): Promise<void> {
     const target = await fs.realpath(file);
-    const content = updateYaml(await fs.readFile(target, "utf8"), data);
+    const previous = await fs.readFile(target, "utf8");
+    const content = updateYaml(previous, data);
+
+    // Rien n'a changé : ni écriture, ni sauvegarde.
+    if (isDeepStrictEqual(YAML.parse(previous), YAML.parse(content))) {
+        return;
+    }
     const { mode, uid, gid } = await fs.stat(target);
     const temporary = `${target}.${randomUUID()}.tmp`;
 
-    await fs.copyFile(target, `${target}.bak`);
-    await fs.chmod(`${target}.bak`, mode);
+    await backup(target, mode);
 
     try {
         await fs.writeFile(temporary, content, { mode: 0o600 });

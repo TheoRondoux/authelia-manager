@@ -432,7 +432,21 @@ Le manager utilise un objet indexé par nom d'utilisateur.
 
 # 💾 Écriture des fichiers
 
-Avant chaque modification, l'ancien fichier est copié en `.bak` (une seule version). Les commentaires sont conservés et le fichier est remplacé d'un seul coup. Les sauvegardes contiennent les mêmes secrets que les originaux.
+Avant chaque modification, l'ancien fichier est copié à côté de l'original sous la forme `configuration.yml.2026-01-31T14-05-09.123Z.bak` (heure UTC). Les 10 dernières versions de chaque fichier sont conservées, et un enregistrement sans changement n'en crée pas. Les commentaires sont conservés et le fichier est remplacé d'un seul coup. Les sauvegardes contiennent les mêmes secrets que les originaux.
+
+Pour restaurer une version, sur l'hôte :
+
+```bash
+ls config/configuration.yml.*.bak
+```
+
+```bash
+sudo cp config/configuration.yml.LA-DATE-CHOISIE.bak config/configuration.yml
+```
+
+```bash
+sudo /usr/local/bin/reload-authelia.sh
+```
 
 Les secrets des clients OIDC sont enregistrés sous forme d'empreinte PBKDF2-SHA512 (en clair avec `$plaintext$` pour `client_secret_jwt`) et ne sont jamais renvoyés au navigateur. Gardez le secret au moment de le saisir.
 
