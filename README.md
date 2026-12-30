@@ -191,12 +191,16 @@ openssl rand -hex 32
 Le reverse proxy doit ajouter ce secret et transmettre les groupes renvoyés par Authelia. Exemple Nginx (onglet *Advanced* de Nginx Proxy Manager), à intégrer au `location` qui contient déjà votre `auth_request` :
 
 ```nginx
+auth_request_set $user $upstream_http_remote_user;
 auth_request_set $groups $upstream_http_remote_groups;
+proxy_set_header Remote-User $user;
 proxy_set_header Remote-Groups $groups;
 proxy_set_header X-Proxy-Secret "le-secret-généré";
 ```
 
 `proxy_set_header` remplace la valeur envoyée par le navigateur : un utilisateur ne peut donc pas choisir ses groupes.
+
+Il doit toujours rester un compte actif dans le groupe `ADMIN_GROUP` : le manager refuse de supprimer le dernier ou de le retirer du groupe. Avec l'en-tête `Remote-User`, il refuse aussi que vous supprimiez votre propre compte ou que vous vous retiriez de ce groupe.
 
 Les requêtes qui modifient quelque chose doivent aussi être en `Content-Type: application/json` et venir de la même origine (protection CSRF).
 
@@ -479,7 +483,9 @@ Les opérations disponibles sont :
 
 * création d'une règle, placée avant la règle plus générale qui la masquerait ;
 * modification d'une règle ;
-* suppression d'une règle.
+* suppression d'une règle, après confirmation.
+
+Si les règles ont changé depuis l'affichage de la page, la modification ou la suppression est refusée.
 
 Contrairement aux utilisateurs, les modifications de `configuration.yml` nécessitent un rechargement d'Authelia pour être prises en compte.
 

@@ -120,7 +120,9 @@ test("des créations simultanées ne s'écrasent pas", async () => {
 });
 
 test("l'édition d'une règle conserve ses autres réglages et les commentaires", async () => {
-    await call("PUT", "/authelia/access-rules/0", { domain: "*.example.com", policy: "two_factor" });
+    const [previous] = (await call("GET", "/authelia/access-rules")).body;
+
+    await call("PUT", "/authelia/access-rules/0", { domain: "*.example.com", policy: "two_factor", previous });
 
     const content = await fs.readFile(path.join(folder, "configuration.yml"), "utf8");
 
@@ -129,6 +131,37 @@ test("l'édition d'une règle conserve ses autres réglages et les commentaires"
     assert.deepEqual(YAML.parse(content).access_control.rules, [
         { domain: "*.example.com", policy: "two_factor", resources: ["^/admin"] },
     ]);
+});
+
+test("refuse de modifier ou supprimer une règle qui a changé entre-temps", async () => {
+    const previous = { domain: "autre.test", policy: "deny" };
+    const rule = { domain: "x.test", policy: "deny", previous };
+
+    assert.equal((await call("PUT", "/authelia/access-rules/0", rule)).status, 409);
+    assert.equal((await call("DELETE", "/authelia/access-rules/0", { previous })).status, 409);
+    assert.equal((await call("DELETE", "/authelia/access-rules/0", {})).status, 400);
+    assert.equal((await call("GET", "/authelia/access-rules")).body.length, 1);
+});
+
+test("garde toujours un administrateur", async () => {
+    const account = (username: string) => ({
+        username, password: "motdepasse", displayname: username, email: "", groups: ["admins"],
+    });
+    const as = (user: string) => ({ ...HEADERS, "Remote-User": user });
+
+    await call("POST", "/authelia/users", account("chef"));
+
+    // Dernier admin : ni suppression, ni retrait du groupe.
+    assert.equal((await call("DELETE", "/authelia/users/chef", {})).status, 409);
+    assert.equal((await call("PUT", "/authelia/users/chef", { groups: [] })).status, 409);
+
+    await call("POST", "/authelia/users", account("adjoint"));
+
+    // Jamais sur son propre compte.
+    assert.equal((await call("DELETE", "/authelia/users/chef", {}, as("chef"))).status, 409);
+    assert.equal((await call("PUT", "/authelia/users/chef", { groups: [] }, as("Chef"))).status, 409);
+    assert.equal((await call("PUT", "/authelia/users/chef", { displayname: "Chef" }, as("chef"))).status, 200);
+    assert.equal((await call("DELETE", "/authelia/users/chef", {}, as("adjoint"))).status, 200);
 });
 
 test("le secret OIDC est haché, jamais renvoyé, et les champs inconnus conservés", async () => {

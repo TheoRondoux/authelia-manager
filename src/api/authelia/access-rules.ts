@@ -16,16 +16,18 @@ export function createAccessRule(
 
 export function updateAccessRule(
     index: number,
-    rule: CreateAccessRuleInput
+    rule: CreateAccessRuleInput,
+    previous: AccessRule
 ): Promise<AccessRule> {
     return request(`/access-rules/${index}`, {
         method: "PUT",
-        body: JSON.stringify(rule),
+        body: JSON.stringify({...rule, previous}),
     });
 }
 
-export function deleteAccessRule(index: number): Promise<void> {
+export function deleteAccessRule(index: number, previous: AccessRule): Promise<void> {
     return request(`/access-rules/${index}`, {
         method: "DELETE",
+        body: JSON.stringify({previous}),
     });
 }

@@ -1,7 +1,7 @@
 import type {AccessRule} from "../../api/types.ts";
 import {useEffect, useState} from "react";
 import {deleteAccessRule, getAccessRules} from "../../api/authelia/access-rules.ts";
-import {Button, EmptyState, IconButton, Input, Tag} from "../../components";
+import {Button, ConfirmModal, EmptyState, IconButton, Input, Tag} from "../../components";
 import {IconEdit, IconPlus, IconTrash, IconZoom} from "@tabler/icons-react";
 import {EditAccessRuleModal} from "./components/EditAccessRuleModal.tsx";
 import {AddAccessRuleModal} from "./components/AddAccessRuleModal.tsx";
@@ -13,6 +13,8 @@ const AccessRules = () => {
     const [accessRules, setAccessRules] = useState<AccessRule[]>([]);
     const [searchValue, setSearchValue] = useState<string>('');
     const [error, setError] = useState<string | null>(null);
+    const [ruleToDelete, setRuleToDelete] = useState<{rule: AccessRule, index: number} | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const [openEditModal, setOpenEditModal] = useState<boolean>(false);
     const [selectedRule, setSelectedRule] = useState<AccessRule | null>(null);
@@ -26,11 +28,20 @@ const AccessRules = () => {
         });
     };
 
-    const handleDeleteAccessRule = (index: number) => {
-        deleteAccessRule(index).then(() => {
+    const handleConfirmDelete = () => {
+        if (!ruleToDelete) {
+            return;
+        }
+
+        setIsDeleting(true);
+        deleteAccessRule(ruleToDelete.index, ruleToDelete.rule).then(() => {
             setError(null);
+        }).catch((reason: Error) => setError(reason.message)).finally(() => {
+            // Même en cas de refus : la liste affichée est peut-être périmée.
             fetchAccessRules();
-        }).catch((reason: Error) => setError(reason.message));
+            setIsDeleting(false);
+            setRuleToDelete(null);
+        });
     }
 
     useEffect(() => {
@@ -41,6 +52,15 @@ const AccessRules = () => {
         <>
             <EditAccessRuleModal isOpen={openEditModal} onClose={() => setOpenEditModal(false)} rule={selectedRule} ruleIndex={selectedRuleIndex} updateAccessRuleList={fetchAccessRules} />
             <AddAccessRuleModal isOpen={openAddModal} onClose={() => setOpenAddModal(false)} updateAccessRuleList={fetchAccessRules} />
+            <ConfirmModal
+                isOpen={ruleToDelete !== null}
+                title={t('rules.deleteTitle')}
+                description={t('rules.deleteDescription', {domain: ruleToDelete ? domainLabel(ruleToDelete.rule.domain) : ''})}
+                confirmLabel={t('common.delete')}
+                isConfirming={isDeleting}
+                onConfirm={handleConfirmDelete}
+                onClose={() => setRuleToDelete(null)}
+            />
             <div className={'flex flex-col gap-4'}>
                 <div className={'flex flex-col gap-2 justify-center items-start'}>
                     <h1 className={'text-4xl font-semibold'}>{t('nav.accessRules')}</h1>
@@ -88,7 +108,7 @@ const AccessRules = () => {
                                                 icon={<IconEdit size={20} />}
                                             />
                                             <IconButton
-                                                onClick={() => handleDeleteAccessRule(index)}
+                                                onClick={() => setRuleToDelete({rule, index})}
                                                 icon={<IconTrash size={20} />} variant={'danger'}
                                             />
                                         </div>

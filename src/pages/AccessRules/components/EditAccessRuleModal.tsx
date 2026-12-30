@@ -33,7 +33,7 @@ export const EditAccessRuleModal: React.FC<EditAccessRuleModalProps> = ({isOpen,
     };
 
     const handleSave = () => {
-        if (ruleIndex === null) {
+        if (ruleIndex === null || !rule) {
             return;
         }
 
@@ -42,13 +42,14 @@ export const EditAccessRuleModal: React.FC<EditAccessRuleModalProps> = ({isOpen,
             domain: parseDomains(domain),
             policy,
             ...(subjects.length > 0 ? {subject: subjects} : {}),
-        }).then(() => {
+        }, rule).then(() => {
             if (updateAccessRuleList) {
                 updateAccessRuleList();
             }
             setError(null);
             handleClose();
         }).catch((reason: Error) => {
+            updateAccessRuleList?.();
             setError(reason.message);
         }).finally(() => {
             setIsSaving(false);

@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 import type {AutheliaUser} from "../../api/types.ts";
 import {deleteUser, getUsers} from "../../api/authelia/users.ts";
-import {Button, EmptyState, IconButton, Input, Tag} from "../../components";
+import {Button, ConfirmModal, EmptyState, IconButton, Input, Tag} from "../../components";
 import {IconEdit, IconPlus, IconTrash, IconZoom} from "@tabler/icons-react";
 import {EditUserModal} from "./components/EditUserModal.tsx";
 import {AddUserModal} from "./components/AddUserModal.tsx";
@@ -13,6 +13,8 @@ const Users = () => {
     const [users, setUsers] = useState<AutheliaUser[]>([]);
     const [searchValue, setSearchValue] = useState<string>('');
     const [error, setError] = useState<string | null>(null);
+    const [userToDelete, setUserToDelete] = useState<AutheliaUser | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const [openEditModal, setOpenEditModal] = useState<boolean>(false);
     const [selectedUser, setSelectedUser] = useState<AutheliaUser | null>(null);
@@ -25,11 +27,19 @@ const Users = () => {
         });
     };
 
-    const handleDeleteUser = (user: AutheliaUser) => {
-        deleteUser(user.username).then(() => {
+    const handleConfirmDelete = () => {
+        if (!userToDelete) {
+            return;
+        }
+
+        setIsDeleting(true);
+        deleteUser(userToDelete.username).then(() => {
             setError(null);
             fetchUsers();
-        }).catch((reason: Error) => setError(reason.message));
+        }).catch((reason: Error) => setError(reason.message)).finally(() => {
+            setIsDeleting(false);
+            setUserToDelete(null);
+        });
     }
 
     useEffect(() => {
@@ -40,6 +50,15 @@ const Users = () => {
         <>
             <EditUserModal isOpen={openEditModal} onClose={() => setOpenEditModal(false)} user={selectedUser} updateUserList={fetchUsers} />
             <AddUserModal isOpen={openAddModal} onClose={() => setOpenAddModal(false)} updateUserList={fetchUsers} />
+            <ConfirmModal
+                isOpen={userToDelete !== null}
+                title={t('users.deleteTitle')}
+                description={t('users.deleteDescription', {name: userToDelete?.username ?? ''})}
+                confirmLabel={t('common.delete')}
+                isConfirming={isDeleting}
+                onConfirm={handleConfirmDelete}
+                onClose={() => setUserToDelete(null)}
+            />
             <div className={'flex flex-col gap-4'}>
                 <div className={'flex flex-col gap-2 justify-center items-start'}>
                     <h1 className={'text-4xl font-semibold'}>{t('nav.users')}</h1>
@@ -84,7 +103,7 @@ const Users = () => {
                                             icon={<IconEdit size={20} />}
                                         />
                                         <IconButton
-                                            onClick={() => handleDeleteUser(user)}
+                                            onClick={() => setUserToDelete(user)}
                                             icon={<IconTrash size={20} />} variant={'danger'}
                                         />
                                     </div>

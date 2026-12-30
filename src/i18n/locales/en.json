@@ -52,7 +52,11 @@
       "no_email": "Account created without an email address: no mail sent. Share the password yourself.",
       "failed": "Account created, but the email could not be sent. Share the password yourself."
     },
-    "empty": "No user created yet."
+    "empty": "No user created yet.",
+    "newPassword": "New password",
+    "newPasswordHint": "Leave empty to keep it. No email is sent: copy it before saving.",
+    "deleteTitle": "Delete user",
+    "deleteDescription": "Do you really want to delete the account \"{name}\"?"
   },
   "rules": {
     "subtitle": "Define which authentication policy applies to which group on which site.",
@@ -61,7 +65,9 @@
     "addTitle": "Add an access rule",
     "editTitle": "Edit access rule",
     "policyValue": "Policy: {policy}",
-    "empty": "No access rule configured."
+    "empty": "No access rule configured.",
+    "deleteTitle": "Delete access rule",
+    "deleteDescription": "Do you really want to delete the rule for \"{domain}\"?"
   },
   "oidc": {
     "subtitle": "Manage OpenID Connect (OIDC) clients for authentication and authorization.",

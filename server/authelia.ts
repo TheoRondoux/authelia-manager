@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import {
     readYaml,
     writeYaml,
@@ -12,6 +14,7 @@ import { HttpError } from "./errors.js";
 import { protectClientSecret } from "./oidc-secret.js";
 import { hashPassword } from "./password.js";
 import { insertRule } from "./rules.js";
+import { ADMIN_GROUP } from "./security.js";
 import { newClientId } from "./validate.js";
 import type { SmtpConfig } from "./mail.js";
 
@@ -20,6 +23,7 @@ type RawUser = {
     displayname: string;
     email: string;
     groups: string[];
+    disabled?: boolean;
 };
 
 type UsersDatabase = {
@@ -122,6 +126,43 @@ export async function readConfiguration() {
 
 /* USERS */
 
+function isAdmin(user: { groups?: string[]; disabled?: boolean }): boolean {
+    return !user.disabled && (user.groups ?? []).includes(ADMIN_GROUP);
+}
+
+// Refuse ce qui ferait perdre l'accès au manager : à soi-même, ou à tout le monde.
+// `groups` vaut `null` quand le compte est supprimé. `actor` est la personne
+// connectée, si le reverse proxy transmet `Remote-User`.
+function keepAnAdmin(
+    database: UsersDatabase,
+    username: string,
+    groups: string[] | null,
+    actor: string
+): void {
+    const user = database.users[username];
+    const self = actor.toLowerCase() === username.toLowerCase();
+
+    if (self && groups === null) {
+        throw new HttpError(409, "Vous ne pouvez pas supprimer votre propre compte");
+    }
+
+    if (!isAdmin(user) || groups?.includes(ADMIN_GROUP)) {
+        return;
+    }
+
+    if (self) {
+        throw new HttpError(409, `Vous ne pouvez pas vous retirer du groupe ${ADMIN_GROUP}`);
+    }
+
+    const others = Object.entries(database.users).some(
+        ([name, other]) => name !== username && isAdmin(other)
+    );
+
+    if (!others) {
+        throw new HttpError(409, `Il doit rester au moins un compte dans le groupe ${ADMIN_GROUP}`);
+    }
+}
+
 export async function getUsers() {
     const database = await readUsers();
 
@@ -194,7 +235,8 @@ export async function updateUser(
         displayname?: string;
         email?: string;
         groups?: string[];
-    }
+    },
+    actor = ""
 ) {
     const database = await readUsers();
 
@@ -217,6 +259,7 @@ export async function updateUser(
     }
 
     if (data.groups !== undefined) {
+        keepAnAdmin(database, username, data.groups, actor);
         currentUser.groups = data.groups;
     }
 
@@ -227,12 +270,14 @@ export async function updateUser(
     return getUser(username);
 }
 
-export async function deleteUser(username: string) {
+export async function deleteUser(username: string, actor = "") {
     const database = await readUsers();
 
     if (!Object.hasOwn(database.users ?? {}, username)) {
         throw new HttpError(404, "Utilisateur introuvable");
     }
+
+    keepAnAdmin(database, username, null, actor);
 
     delete database.users[username];
 
@@ -280,17 +325,31 @@ export async function createAccessRule(rule: AccessRule) {
     return rule;
 }
 
+// Les règles sont désignées par leur position : on vérifie que c'est bien celle
+// que l'utilisateur avait sous les yeux.
+function checkRule(rules: AccessRule[], index: number, previous: unknown): void {
+    if (previous === undefined) {
+        throw new HttpError(400, "Champ obligatoire : previous");
+    }
+
+    if (
+        !rules[index] ||
+        !isDeepStrictEqual(JSON.parse(JSON.stringify(rules[index])), previous)
+    ) {
+        throw new HttpError(409, "Les règles ont changé entre-temps : vérifiez la liste et recommencez");
+    }
+}
+
 export async function updateAccessRule(
     index: number,
-    rule: AccessRule
+    rule: AccessRule,
+    previous: unknown
 ) {
     const config = await readConfiguration();
 
     const rules = config.access_control?.rules ?? [];
 
-    if (!rules[index]) {
-        throw new HttpError(404, "Règle introuvable");
-    }
+    checkRule(rules, index, previous);
 
     // Le formulaire ne gère que ces champs : les autres (resources, networks,
     // methods, query…) sont conservés.
@@ -309,14 +368,12 @@ export async function updateAccessRule(
     return rule;
 }
 
-export async function deleteAccessRule(index: number) {
+export async function deleteAccessRule(index: number, previous: unknown) {
     const config = await readConfiguration();
 
     const rules = config.access_control?.rules ?? [];
 
-    if (!rules[index]) {
-        throw new HttpError(404, "Règle introuvable");
-    }
+    checkRule(rules, index, previous);
 
     rules.splice(index, 1);
 
