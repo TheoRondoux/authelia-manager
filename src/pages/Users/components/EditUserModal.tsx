@@ -4,6 +4,7 @@ import {Button, IconButton, Input, Loader, Modal} from "../../../components";
 import {IconCheck, IconMinus, IconPlus, IconX} from "@tabler/icons-react";
 import {useI18n} from "../../../i18n/useI18n.ts";
 import {updateUser} from "../../../api/authelia/users.ts";
+import {PasswordField} from "./PasswordField.tsx";
 
 interface EditUserModalProps {
     isOpen: boolean;
@@ -18,6 +19,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
     const [email, setEmail] = React.useState('');
     const [displayname, setDisplayname] = React.useState('');
     const [groups, setGroups] = React.useState<string[]>([]);
+    const [password, setPassword] = React.useState('');
     const [isSaving, setIsSaving] = React.useState(false);
     const [newGroup, setNewGroup] = React.useState('');
     const [isAddingGroup, setIsAddingGroup] = React.useState(false);
@@ -34,7 +36,8 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
         updateUser(username, {
             email,
             displayname,
-            groups
+            groups,
+            ...(password ? {password} : {})
         }).then(
             () => {
                 if (updateUserList) {
@@ -51,14 +54,16 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
     }
 
     useEffect(() => {
-        if (user) {
+        // `isOpen` : un mot de passe saisi puis annulé ne doit pas rester dans le champ.
+        if (isOpen && user) {
+            setPassword('');
             setUsername(user.username);
             setEmail(user.email);
             setDisplayname(user.displayname);
             setGroups(user.groups);
             setError(null);
         }
-    }, [user]);
+    }, [isOpen, user]);
 
     if (!user) {
         onClose();
@@ -73,6 +78,12 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
                     <Input label={t('common.username')} value={username} disabled />
                     <Input label={t('common.email')} value={email} onChange={(e) => setEmail(e.target.value)} />
                     <Input label={t('common.displayName')} value={displayname} onChange={(e) => setDisplayname(e.target.value)} />
+                    {isOpen && (
+                        <div className={'flex flex-col gap-1'}>
+                            <PasswordField label={t('users.newPassword')} value={password} onChange={setPassword} />
+                            <p className={'text-xs text-gray-500'}>{t('users.newPasswordHint')}</p>
+                        </div>
+                    )}
                     <div>
                         <p className={'text-sm text-gray-600'}>{t('common.groups')}</p>
                         <div className={'flex gap-2 items-end flex-wrap'}>
@@ -123,7 +134,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({isOpen, onClose, us
                     </Button>
                     <Button
                         onClick={() =>  handleSave()}
-                        disabled={isSaving}
+                        disabled={isSaving || (password !== '' && password.length < 8)}
                     >
                         {isSaving ? <Loader size={20} /> : t('common.save')}
                     </Button>

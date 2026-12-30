@@ -1,10 +1,11 @@
 import React, {useEffect} from "react";
 import {Button, IconButton, Input, Loader, Modal} from "../../../components";
-import {IconCheck, IconCopy, IconEye, IconEyeOff, IconMinus, IconPlus, IconRefresh, IconX} from "@tabler/icons-react";
+import {IconCheck, IconMinus, IconPlus, IconX} from "@tabler/icons-react";
 import {useI18n} from "../../../i18n/useI18n.ts";
 import {createUser} from "../../../api/authelia/users.ts";
 import type {CreatedUser} from "../../../api/types.ts";
 import {generatePassword} from "../../../utils/password.ts";
+import {PasswordField} from "./PasswordField.tsx";
 
 interface AddUserModalProps {
     isOpen: boolean;
@@ -16,8 +17,6 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
     const {t, lang} = useI18n();
     const [username, setUsername] = React.useState('');
     const [password, setPassword] = React.useState('');
-    const [showPassword, setShowPassword] = React.useState(false);
-    const [copyStatus, setCopyStatus] = React.useState<'idle' | 'copied' | 'failed'>('idle');
     const [email, setEmail] = React.useState('');
     const [displayname, setDisplayname] = React.useState('');
     const [groups, setGroups] = React.useState<string[]>([]);
@@ -31,26 +30,6 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
     const handleClose = () => {
         if (!isSaving) {
             onClose();
-        }
-    };
-
-    const handlePasswordChange = (value: string) => {
-        setPassword(value);
-        setCopyStatus('idle');
-    };
-
-    const handleRegenerate = () => {
-        handlePasswordChange(generatePassword());
-    };
-
-    const handleCopy = async () => {
-        try {
-            // `navigator.clipboard` n'existe pas hors HTTPS / localhost.
-            await navigator.clipboard.writeText(password);
-            setCopyStatus('copied');
-        } catch {
-            setCopyStatus('failed');
-            setShowPassword(true);
         }
     };
 
@@ -89,8 +68,6 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
             setMailProblem(null);
             setError(null);
             setPassword(generatePassword());
-            setShowPassword(false);
-            setCopyStatus('idle');
             setEmail('');
             setDisplayname('');
             setGroups([]);
@@ -105,39 +82,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({isOpen, onClose, upda
                 <div className={'flex flex-col gap-4'}>
                     <h2 className={'text-2xl font-semibold'}>{t('users.addTitle')}</h2>
                     <Input label={t('common.username')} value={username} onChange={(e) => setUsername(e.target.value)} />
-                    <div className={'flex flex-col gap-1'}>
-                        <Input
-                            label={t('users.password')}
-                            type={showPassword ? 'text' : 'password'}
-                            autoComplete="new-password"
-                            className={'min-w-0 font-mono'}
-                            value={password}
-                            onChange={(e) => handlePasswordChange(e.target.value)}
-                            endSlot={
-                                <div className={'flex -my-2'}>
-                                    <IconButton
-                                        onClick={handleRegenerate}
-                                        icon={<IconRefresh size={18} />}
-                                        label={t('users.regeneratePassword')}
-                                    />
-                                    <IconButton
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        icon={showPassword ? <IconEyeOff size={18} /> : <IconEye size={18} />}
-                                        label={t(showPassword ? 'users.hidePassword' : 'users.showPassword')}
-                                    />
-                                    <IconButton
-                                        onClick={handleCopy}
-                                        icon={copyStatus === 'copied' ? <IconCheck size={18} /> : <IconCopy size={18} />}
-                                        label={t('users.copyPassword')}
-                                        disabled={!password}
-                                    />
-                                </div>
-                            }
-                        />
-                        {copyStatus === 'failed' && (
-                            <p role="alert" className={'text-xs text-red-600'}>{t('users.copyFailed')}</p>
-                        )}
-                    </div>
+                    <PasswordField label={t('users.password')} value={password} onChange={setPassword} />
                     <Input label={t('common.email')} value={email} onChange={(e) => setEmail(e.target.value)} />
                     <Input label={t('common.displayName')} value={displayname} onChange={(e) => setDisplayname(e.target.value)} />
                     <div>

@@ -6,7 +6,7 @@ import type { IncomingMessage } from "node:http";
 // il n'y a pas de reverse proxy devant l'API.
 const ENFORCE = process.env.NODE_ENV === "production";
 
-const ADMIN_GROUP = process.env.ADMIN_GROUP || "admins";
+export const ADMIN_GROUP = process.env.ADMIN_GROUP || "admins";
 
 const PROXY_SECRET = process.env.PROXY_SECRET_FILE
     ? readFileSync(process.env.PROXY_SECRET_FILE, "utf8").trim()

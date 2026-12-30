@@ -52,7 +52,11 @@
       "no_email": "Compte créé sans adresse email : aucun mail envoyé. Transmettez le mot de passe vous-même.",
       "failed": "Compte créé, mais le mail n'a pas pu être envoyé. Transmettez le mot de passe vous-même."
     },
-    "empty": "Aucun utilisateur créé."
+    "empty": "Aucun utilisateur créé.",
+    "newPassword": "Nouveau mot de passe",
+    "newPasswordHint": "Laisser vide pour le conserver. Aucun mail n'est envoyé : copiez-le avant d'enregistrer.",
+    "deleteTitle": "Supprimer l'utilisateur",
+    "deleteDescription": "Voulez-vous vraiment supprimer le compte « {name} » ?"
   },
   "rules": {
     "subtitle": "Définissez quelle politique d'authentification s'applique à quel groupe sur quel site.",
@@ -61,7 +65,9 @@
     "addTitle": "Ajouter une règle d'accès",
     "editTitle": "Modifier la règle d'accès",
     "policyValue": "Politique: {policy}",
-    "empty": "Aucune règle d'accès configurée."
+    "empty": "Aucune règle d'accès configurée.",
+    "deleteTitle": "Supprimer la règle d'accès",
+    "deleteDescription": "Voulez-vous vraiment supprimer la règle pour « {domain} » ?"
   },
   "oidc": {
     "subtitle": "Gérez les clients OpenID Connect (OIDC) pour l'authentification et l'autorisation.",

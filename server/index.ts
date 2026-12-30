@@ -118,6 +118,12 @@ const server = http.createServer(async (req, res) => {
     }
 });
 
+function actor(req: http.IncomingMessage): string {
+    const user = req.headers["remote-user"];
+
+    return typeof user === "string" ? user : "";
+}
+
 /*
  * ================================================================
  * API HANDLER
@@ -196,12 +202,12 @@ async function handleApi(
         }
 
         if (method === "PUT") {
-            sendJson(res, 200, await updateUser(username, validate.userUpdate(body)));
+            sendJson(res, 200, await updateUser(username, validate.userUpdate(body), actor(req)));
             return;
         }
 
         if (method === "DELETE") {
-            await deleteUser(username);
+            await deleteUser(username, actor(req));
 
             sendJson(res, 200, {
                 success: true,
@@ -278,14 +284,18 @@ async function handleApi(
         const index = Number(ruleMatch[1]);
 
         if (method === "PUT") {
-            const rule = await updateAccessRule(index, validate.accessRule(body));
+            const rule = await updateAccessRule(
+                index,
+                validate.accessRule(body),
+                validate.object(body).previous
+            );
 
             sendJson(res, 200, rule);
             return;
         }
 
         if (method === "DELETE") {
-            await deleteAccessRule(index);
+            await deleteAccessRule(index, validate.object(body).previous);
 
             sendJson(res, 200, {
                 success: true,
